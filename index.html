@@ -147,7 +147,6 @@
 </head>
 <body>
 
-  <!-- Toolbar Kontrol Preview Desktop -->
   <div class="desktop-toolbar hidden sm:flex fixed top-4 right-4 z-50 items-center gap-2 bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-2xl shadow-lg border border-slate-200">
     <span class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
       <span class="w-2 h-2 rounded-full bg-kemenkes-teal animate-pulse"></span>
@@ -156,7 +155,7 @@
     <button onclick="toggleFrameMode()" id="btnFrameToggle" class="ml-1 text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-kemenkes-teal hover:text-white text-slate-700 transition">
       Perluas Layar
     </button>
-    <button onclick="pullFromGoogleSheets(true)" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200/70 transition" title="Tarik data terbaru dari Spreadsheet">
+    <button onclick="pullFromGoogleSheets(true)" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200/70 transition">
       Tarik Sheets
     </button>
   </div>
@@ -164,7 +163,6 @@
   <div class="phone-wrapper">
     <div id="phoneFrame" class="phone-frame flex flex-col">
 
-      <!-- Android Status Bar + Punch Hole Camera -->
       <div id="androidStatusBar" class="phone-notch hidden sm:flex items-center justify-between px-6 pt-2.5 pb-1.5 bg-[#E8F6F4] text-[11px] font-bold text-slate-700 select-none shrink-0 z-30 transition-colors">
         <span id="androidClock">12:33</span>
         <div id="androidCameraDot" class="w-3.5 h-3.5 rounded-full bg-slate-900 border border-slate-700 shadow-inner"></div>
@@ -179,7 +177,6 @@
         </div>
       </div>
 
-      <!-- Toast Notification Banner -->
       <div id="toastBanner" class="hidden absolute top-11 left-3 right-3 z-50 bg-slate-900/95 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-medium backdrop-blur-md animate-fade-in">
         <span id="toastIcon" class="w-6 h-6 rounded-full bg-kemenkes-teal flex items-center justify-center shrink-0 text-white font-bold">✓</span>
         <span id="toastText" class="flex-1 leading-snug">Sinkronisasi berhasil!</span>
@@ -201,7 +198,7 @@
           <div id="loginLogoContainer" class="w-16 h-16 mb-2.5 flex items-center justify-center"></div>
           <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">SIBIHA</h1>
           <p class="text-xs font-semibold text-kemenkes-tealDark mt-0.5">Sistem Informasi Bayi dan HBIG</p>
-          <p class="text-[11px] text-slate-600 mt-1">UPTD Puskesmas Kaliabang Tengah • Kota Bekasi</p>
+          <p class="text-[11px] text-slate-600 mt-1">Puskesmas Kaliabang Tengah • Kota Bekasi</p>
         </div>
 
         <form id="loginFormBox" onsubmit="handleLogin(event)" class="relative z-10 space-y-3 mt-4">
@@ -286,15 +283,15 @@
             </div>
             <div class="min-w-0">
               <h2 class="text-sm font-extrabold text-white tracking-tight">SIBIHA</h2>
-              <p id="headerUserName" class="text-[11px] font-extrabold text-amber-200 truncate mt-0.5">UPTD PKM KALIABANG</p>
+              <p id="headerUserName" class="text-[11px] font-extrabold text-amber-200 truncate mt-0.5">Puskesmas Kaliabang Tengah</p>
             </div>
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="openSyncConfigModal()" class="px-2 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-[10px] font-bold transition" title="Atur URL Google Apps Script & API Key OCR">
+            <button onclick="openSyncConfigModal()" class="px-2 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-[10px] font-bold transition" title="Pengaturan Sinkronisasi">
               ⚙️
             </button>
-            <button onclick="manualFullSync()" id="btnSync" class="px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-[#0369A1] text-[11px] font-bold flex items-center gap-1.5 shadow-sm transition" title="Sinkronisasi Manual dengan Google Sheets">
+            <button onclick="manualFullSync()" id="btnSync" class="px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-[#0369A1] text-[11px] font-bold flex items-center gap-1.5 shadow-sm transition">
               <svg id="syncIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
               <span>Sync</span>
             </button>
@@ -356,7 +353,7 @@
           <!-- TAB 2: DATA PENERIMA HBIG -->
           <section id="tab-hbig" class="hidden p-4 space-y-3 animate-fade-in">
             <div class="relative">
-              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+              <svg class="w-4 h-4 text-slate-400 left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style="position:absolute;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
               <input type="text" id="searchHbig" oninput="renderHbigList()" placeholder="Cari nama ibu, NIK, RT/RW, atau RS..."
                 class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white/95 border border-slate-200 text-xs font-semibold text-slate-800 shadow-sm focus:outline-none focus:border-kemenkes-teal" />
             </div>
@@ -376,7 +373,7 @@
           <!-- TAB 3: PEMANTAUAN BAYI 9-18 BULAN -->
           <section id="tab-bayi" class="hidden p-4 space-y-3 animate-fade-in">
             <div class="relative">
-              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+              <svg class="w-4 h-4 text-slate-400 left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style="position:absolute;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
               <input type="text" id="searchBayi" oninput="renderBayiList()" placeholder="Cari nama bayi, nama ibu, atau NIK bayi..."
                 class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white/95 border border-slate-200 text-xs font-semibold text-slate-800 shadow-sm focus:outline-none focus:border-kemenkes-teal" />
             </div>
@@ -476,13 +473,11 @@
 
         </main>
 
-        <!-- Floating Action Button -->
         <button id="fabAddBtn" onclick="handleFabClick()" class="hidden absolute bottom-20 right-4 z-30 px-4 py-3 rounded-2xl bg-kemenkes-teal hover:bg-kemenkes-tealDark active:scale-95 text-white font-bold text-xs shadow-[0_10px_25px_rgba(0,169,157,0.4)] flex items-center gap-2 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
           <span id="fabLabel">Tambah HBIG</span>
         </button>
 
-        <!-- Bottom Navigation Bar -->
         <nav class="bg-white border-t border-slate-200/80 px-2 pt-1.5 safe-bottom-nav grid grid-cols-4 shrink-0 z-30 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
           <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn active flex flex-col items-center justify-center py-1 rounded-xl text-kemenkes-teal transition">
             <div class="nav-pill px-3.5 py-1 rounded-full bg-kemenkes-tealLight transition">
@@ -562,11 +557,10 @@
           <form id="hbigForm" onsubmit="saveHbigForm(event)" class="p-5 overflow-y-auto no-scrollbar space-y-3.5 text-xs">
             <input type="hidden" id="hbigEditId" />
 
-            <!-- OCR Scan KTP -->
             <div class="bg-sky-50/80 p-3 rounded-2xl border border-sky-200/80 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <div>
-                  <span class="text-[11px] font-extrabold text-sky-950 block">OCR Scan KTP (Auto-Fill)</span>
+                  <span class="text-[11px] font-extrabold text-sky-950 block">OCR Scan KTP Indonesia (Auto-Fill)</span>
                   <span class="text-[10px] text-slate-500 block">Foto KTP tegak &amp; jelas; tetap bisa diedit manual</span>
                 </div>
                 <span id="ocrStatusBadge" class="px-2 py-0.5 rounded-full bg-white text-sky-800 border border-sky-200 text-[9px] font-extrabold shrink-0">
@@ -590,7 +584,7 @@
                   <img id="ocrKtpThumb" src="" alt="Pratinjau Foto KTP" class="w-11 h-8 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-100" />
                   <div class="min-w-0 flex-1">
                     <p id="ocrFeedbackTitle" class="text-[11px] font-extrabold text-slate-800 truncate">Memproses KTP...</p>
-                    <p id="ocrFeedbackDesc" class="text-[10px] text-slate-500 leading-snug">Membaca teks NIK, Nama, Alamat, dan RT/RW.</p>
+                    <p id="ocrFeedbackDesc" class="text-[10px] text-slate-500 leading-snug">Membaca NIK, Nama, Alamat, dan RT/RW.</p>
                   </div>
                 </div>
                 <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
@@ -693,7 +687,6 @@
                 class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none"></textarea>
             </div>
 
-            <!-- Foto Bukti Vaksin / Buku KIA -->
             <div class="space-y-1.5">
               <label class="block font-bold text-slate-700">Foto Bukti Vaksin / Buku KIA (Opsional)</label>
               <input type="file" id="fHbigFotoInput" accept="image/*" capture="environment" onchange="handlePhotoSelected(event, 'hbig')" class="hidden" />
@@ -706,7 +699,7 @@
                   <img id="hbigFotoPreviewImg" src="" alt="Pratinjau Foto Bukti HBIG" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0 bg-white" />
                   <div class="min-w-0">
                     <p id="hbigFotoFileName" class="text-[11px] font-bold text-slate-800 truncate">foto_bukti.jpg</p>
-                    <p class="text-[10px] text-emerald-700 font-semibold">Siap disimpan bersama data</p>
+                    <p class="text-[10px] text-emerald-700 font-semibold">Foto masuk &amp; siap disimpan</p>
                   </div>
                 </div>
                 <button type="button" onclick="clearPhotoSelection('hbig')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-bold shrink-0 transition">
@@ -857,7 +850,6 @@
                 class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none"></textarea>
             </div>
 
-            <!-- Foto Bukti Pemantauan Bayi -->
             <div class="space-y-1.5">
               <label class="block font-bold text-slate-700">Foto Bukti Hasil Lab / Buku KIA (Opsional)</label>
               <input type="file" id="fBayiFotoInput" accept="image/*" capture="environment" onchange="handlePhotoSelected(event, 'bayi')" class="hidden" />
@@ -870,7 +862,7 @@
                   <img id="bayiFotoPreviewImg" src="" alt="Pratinjau Foto Bukti Bayi" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0 bg-white" />
                   <div class="min-w-0">
                     <p id="bayiFotoFileName" class="text-[11px] font-bold text-slate-800 truncate">foto_lab_bayi.jpg</p>
-                    <p class="text-[10px] text-emerald-700 font-semibold">Siap disimpan bersama data</p>
+                    <p class="text-[10px] text-emerald-700 font-semibold">Foto masuk &amp; siap disimpan</p>
                   </div>
                 </div>
                 <button type="button" onclick="clearPhotoSelection('bayi')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-bold shrink-0 transition">
@@ -941,12 +933,12 @@
         </div>
       </div>
 
-      <!-- 9. BOTTOM SHEET MODAL: PENGATURAN APPS SCRIPT & OCR API KEY -->
+      <!-- 9. BOTTOM SHEET MODAL: PENGATURAN APPS SCRIPT -->
       <div id="syncConfigBackdrop" onclick="closeSyncConfigModal()" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[1px] z-50 flex items-end">
         <div onclick="event.stopPropagation()" class="w-full bg-white rounded-t-3xl p-5 shadow-2xl animate-slide-up space-y-3 text-xs">
           <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-1"></div>
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold text-slate-900">Pengaturan Sheets &amp; OCR API</h3>
+            <h3 class="text-sm font-extrabold text-slate-900">Pengaturan Google Sheets</h3>
             <button onclick="closeSyncConfigModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
           </div>
           <div>
@@ -954,19 +946,9 @@
             <input type="url" id="syncEndpointInput" placeholder="https://script.google.com/macros/s/.../exec"
               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
           </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">API Key OCR (OCR.space)</label>
-            <input type="text" id="ocrApiKeyInput" placeholder="Masukkan API Key OCR..."
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-[11px] font-semibold text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
-          </div>
-          <div class="flex items-center justify-between pt-1">
-            <button type="button" onclick="resetDefaultIntegrationConfig()" class="text-[11px] font-bold text-amber-700 hover:underline">
-              Reset Default URL &amp; Key
-            </button>
-            <div class="flex gap-2">
-              <button type="button" onclick="closeSyncConfigModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold">Batal</button>
-              <button type="button" onclick="saveSyncEndpoint()" class="px-4 py-2.5 rounded-xl bg-kemenkes-teal text-white font-bold">Simpan</button>
-            </div>
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" onclick="closeSyncConfigModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold">Batal</button>
+            <button type="button" onclick="saveSyncEndpoint()" class="px-4 py-2.5 rounded-xl bg-kemenkes-teal text-white font-bold">Simpan</button>
           </div>
         </div>
       </div>
@@ -989,12 +971,10 @@
 
   <script>
     const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygE2x4IGWkmpaN4UgMHYsriK4Gx1XyfoRh09dnZIY2KvPye-EEsfYfoHnTK9aR6Hft/exec';
-    const DEFAULT_OCR_API_KEY = '8d52ff7f2779470dad1315a2cab4c7a00b449a2ea4454ec3be9eb13dc9be368c';
     const LOGO_BEKASI_PRIMARY_URL = './logobekasi.png';
     const LOGO_BEKASI_FALLBACK_URL = 'https://raw.githubusercontent.com/tesarhamdani/sibiha-puskesmas/main/logobekasi.png';
 
     let syncEndpointUrl = localStorage.getItem('sibiha_sync_url') || DEFAULT_APPS_SCRIPT_URL;
-    let ocrApiKey = localStorage.getItem('sibiha_ocr_api_key') || DEFAULT_OCR_API_KEY;
     let isSyncingNow = false;
 
     function escapeHtml(value) {
@@ -1050,7 +1030,7 @@
       try {
         const raw = localStorage.getItem(key);
         return raw ? JSON.parse(raw) : [...fallback];
-      } catch (e) {
+      } catch (_e) {
         return [...fallback];
       }
     }
@@ -1076,15 +1056,15 @@
     let pendingDeleteCallback = null;
 
     function persistUsers() {
-      try { localStorage.setItem('sibiha_users', JSON.stringify(usersList)); } catch (e) {}
+      try { localStorage.setItem('sibiha_users', JSON.stringify(usersList)); } catch (_e) {}
     }
 
     function persistState() {
       try {
         localStorage.setItem('sibiha_hbig', JSON.stringify(hbigList));
         localStorage.setItem('sibiha_bayi', JSON.stringify(bayiList));
-      } catch (e) {
-        showToast('Penyimpanan lokal penuh, ukuran foto dikecilkan otomatis.', '⚠️');
+      } catch (_e) {
+        showToast('Penyimpanan lokal penuh.', '⚠️');
       }
     }
 
@@ -1125,7 +1105,7 @@
           showToast('Data berhasil disinkronkan ke Google Sheets!', '☁️');
         }
         return true;
-      } catch (err) {
+      } catch (_err) {
         updateSyncVisualIndicator('offline');
         if (showNotification) {
           showToast('Gagal kirim ke Sheets, data aman tersimpan lokal.', '⚠️');
@@ -1187,10 +1167,10 @@
         } else {
           throw new Error(data?.message || 'Respons tidak valid');
         }
-      } catch (err) {
+      } catch (_err) {
         updateSyncVisualIndicator('offline');
         if (showNotification) {
-          showToast('Tidak dapat menarik data dari Sheets (cek koneksi/URL).', '⚠️');
+          showToast('Tidak dapat menarik data dari Sheets.', '⚠️');
         }
         return false;
       } finally {
@@ -1300,7 +1280,7 @@
           return;
         }
         if (!/^[a-z0-9._-]{3,24}$/.test(username)) {
-          showToast('Username 3–24 karakter (huruf, angka, titik, garis bawah/strip).', '⚠️');
+          showToast('Username 3–24 karakter.', '⚠️');
           return;
         }
         if (password.length < 6) {
@@ -1308,7 +1288,7 @@
           return;
         }
         if (usersList.some(u => String(u.username || '').toLowerCase() === username)) {
-          showToast('Username sudah terdaftar, gunakan username lain!', '⚠️');
+          showToast('Username sudah terdaftar!', '⚠️');
           return;
         }
 
@@ -1328,8 +1308,8 @@
         document.getElementById('loginUsername').value = username;
         document.getElementById('loginPassword').focus();
 
-        showToast(`Akun @${username} berhasil dibuat & disinkronkan!`, '✓');
-      } catch (err) {
+        showToast(`Akun @${username} berhasil dibuat!`, '✓');
+      } catch (_err) {
         showToast('Terjadi kesalahan saat mendaftarkan akun.', '⚠️');
       }
     }
@@ -1355,7 +1335,7 @@
       }
       currentUser = found;
       const greetLabel = formatGreetingLabel(found);
-      document.getElementById('headerUserName').textContent = 'UPTD PKM KALIABANG';
+      document.getElementById('headerUserName').textContent = 'Puskesmas Kaliabang Tengah';
       document.getElementById('profileFullName').textContent = found.fullName;
       document.getElementById('profileUsernameRole').textContent = `@${found.username} • ${found.role}`;
       document.getElementById('profileInitials').textContent = found.fullName.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
@@ -1389,7 +1369,6 @@
 
     function openSyncConfigModal() {
       document.getElementById('syncEndpointInput').value = syncEndpointUrl;
-      document.getElementById('ocrApiKeyInput').value = ocrApiKey;
       document.getElementById('syncConfigBackdrop').classList.remove('hidden');
     }
 
@@ -1399,13 +1378,10 @@
 
     function saveSyncEndpoint() {
       const urlVal = document.getElementById('syncEndpointInput').value.trim();
-      const keyVal = document.getElementById('ocrApiKeyInput').value.trim();
       syncEndpointUrl = urlVal;
-      ocrApiKey = keyVal || DEFAULT_OCR_API_KEY;
       try {
         localStorage.setItem('sibiha_sync_url', syncEndpointUrl);
-        localStorage.setItem('sibiha_ocr_api_key', ocrApiKey);
-      } catch (e) {}
+      } catch (_e) {}
       closeSyncConfigModal();
       if (syncEndpointUrl) {
         pullFromGoogleSheets(true);
@@ -1413,18 +1389,6 @@
         updateSyncVisualIndicator('offline');
         showToast('Mode sinkronisasi lokal aktif.', '⚙️');
       }
-    }
-
-    function resetDefaultIntegrationConfig() {
-      syncEndpointUrl = DEFAULT_APPS_SCRIPT_URL;
-      ocrApiKey = DEFAULT_OCR_API_KEY;
-      document.getElementById('syncEndpointInput').value = syncEndpointUrl;
-      document.getElementById('ocrApiKeyInput').value = ocrApiKey;
-      try {
-        localStorage.setItem('sibiha_sync_url', syncEndpointUrl);
-        localStorage.setItem('sibiha_ocr_api_key', ocrApiKey);
-      } catch (e) {}
-      showToast('URL Apps Script & API Key OCR dikembalikan ke default.', '✓');
     }
 
     function triggerPhotoPicker(inputId) {
@@ -1460,7 +1424,7 @@
             resolve(dataUrl);
           };
           img.src = dataUrl;
-        } catch (err) {
+        } catch (_err) {
           resolve(dataUrl);
         }
       });
@@ -1472,7 +1436,7 @@
         if (!file) return;
 
         if (file.type && !file.type.startsWith('image/')) {
-          showToast('Pilih file gambar (JPG, PNG, WEBP) yang valid.', '⚠️');
+          showToast('Pilih file gambar yang valid.', '⚠️');
           event.target.value = '';
           return;
         }
@@ -1487,8 +1451,8 @@
             }
             const compressed = await compressPhotoForStorage(rawData, 900, 0.72);
             setPhotoState(scope, file.name || `bukti_${scope}.jpg`, compressed);
-            showToast('Foto bukti berhasil diambil & siap disimpan!', '📷');
-          } catch (innerErr) {
+            showToast('Foto bukti masuk ke form & siap disimpan!', '📷');
+          } catch (_innerErr) {
             showToast('Gagal memproses foto bukti.', '⚠️');
           }
         };
@@ -1496,7 +1460,7 @@
           showToast('Gagal membaca file foto.', '⚠️');
         };
         reader.readAsDataURL(file);
-      } catch (err) {
+      } catch (_err) {
         showToast('Terjadi kendala saat memilih foto.', '⚠️');
       }
     }
@@ -1531,19 +1495,16 @@
     }
 
     // =========================================================================
-    // ENGINE OCR KTP (CLOUD API OCR.SPACE ENGINE 2 & 1 + FALLBACK TESSERACT.JS)
+    // OCR KTP INDONESIA (TESSERACT.JS 'ind' + PREPROCESSING KONTRAST TINGGI)
     // =========================================================================
-    function compressImageForOcr(dataUrl, maxWidth = 1400, quality = 0.9) {
+    function preprocessKtpCanvas(dataUrl, scaleFactor = 1.5, contrastBoost = 1.45) {
       return new Promise((resolve) => {
         try {
           const img = new Image();
           img.onload = function () {
-            let w = img.width || 1000;
-            let h = img.height || 700;
-            if (w > maxWidth) {
-              h = Math.round((h * maxWidth) / w);
-              w = maxWidth;
-            }
+            const baseW = Math.min(1600, img.width || 1200);
+            const w = Math.round(baseW * scaleFactor);
+            const h = Math.round(((img.height || 800) / (img.width || 1200)) * w);
             const canvas = document.createElement('canvas');
             canvas.width = w;
             canvas.height = h;
@@ -1552,86 +1513,46 @@
               resolve(dataUrl);
               return;
             }
-            ctx.filter = 'contrast(1.25) brightness(1.05)';
+            ctx.filter = `grayscale(100%) contrast(${contrastBoost}) brightness(1.08)`;
             ctx.drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL('image/jpeg', quality));
+            resolve(canvas.toDataURL('image/png'));
           };
           img.onerror = function () {
             resolve(dataUrl);
           };
           img.src = dataUrl;
-        } catch (e) {
+        } catch (_e) {
           resolve(dataUrl);
         }
       });
     }
 
-    async function callOcrSpace(base64Image, engineNumber) {
-      const formData = new FormData();
-      formData.append('base64Image', base64Image);
-      formData.append('language', 'eng');
-      formData.append('isOverlayRequired', 'false');
-      formData.append('detectOrientation', 'true');
-      formData.append('scale', 'true');
-      formData.append('OCREngine', String(engineNumber));
+    async function recognizeIndonesianKtp(dataUrl, onProgress) {
+      if (typeof window.Tesseract === 'undefined') {
+        throw new Error('Mesin OCR Tesseract tidak dimuat.');
+      }
 
-      const res = await fetch('https://api.ocr.space/parse/image', {
-        method: 'POST',
-        headers: {
-          'apikey': ocrApiKey
-        },
-        body: formData
+      const processedImage = await preprocessKtpCanvas(dataUrl, 1.35, 1.5);
+      if (onProgress) onProgress(25, 'Menyiapkan bahasa Indonesia (Tesseract)...');
+
+      const worker = await window.Tesseract.createWorker('ind', 1, {
+        logger: (m) => {
+          if (m && m.status === 'recognizing text' && typeof m.progress === 'number' && onProgress) {
+            const pct = Math.min(96, Math.max(30, Math.round(30 + m.progress * 66)));
+            onProgress(pct, `Membaca teks KTP Indonesia... (${Math.round(m.progress * 100)}%)`);
+          }
+        }
       });
 
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      if (!json.IsErroredOnProcessing && Array.isArray(json.ParsedResults) && json.ParsedResults.length > 0) {
-        return json.ParsedResults.map(r => r.ParsedText || '').join('\n').trim();
-      }
-      return '';
-    }
-
-    async function recognizeTextWithCloudOrFallback(dataUrl, onProgress) {
-      if (ocrApiKey) {
-        try {
-          if (onProgress) onProgress(30, 'Menyiapkan foto KTP...');
-          const compressedBase64 = await compressImageForOcr(dataUrl, 1400, 0.9);
-
-          if (onProgress) onProgress(55, 'Membaca KTP via server OCR...');
-          let text = await callOcrSpace(compressedBase64, 2);
-
-          if (!text || text.replace(/\s+/g, '').length < 10) {
-            if (onProgress) onProgress(75, 'Mencoba mode pemindaian alternatif...');
-            text = await callOcrSpace(compressedBase64, 1);
-          }
-
-          if (text) {
-            if (onProgress) onProgress(95, 'Teks KTP berhasil dibaca!');
-            return text;
-          }
-        } catch (cloudErr) {
-          // Lanjut ke fallback Tesseract.js
-        }
-      }
-
-      if (typeof window.Tesseract !== 'undefined') {
-        const worker = await window.Tesseract.createWorker('ind+eng', 1, {
-          logger: (m) => {
-            if (m && m.status === 'recognizing text' && typeof m.progress === 'number' && onProgress) {
-              const pct = Math.min(95, Math.max(30, Math.round(30 + m.progress * 65)));
-              onProgress(pct, `Membaca teks KTP... (${Math.round(m.progress * 100)}%)`);
-            }
-          }
+      try {
+        await worker.setParameters({
+          tessedit_pageseg_mode: window.Tesseract.PSM.AUTO
         });
-        try {
-          const ret = await worker.recognize(dataUrl);
-          return ret?.data?.text || '';
-        } finally {
-          await worker.terminate();
-        }
+        const ret = await worker.recognize(processedImage);
+        return ret?.data?.text || '';
+      } finally {
+        await worker.terminate();
       }
-
-      throw new Error('Mesin OCR tidak tersedia.');
     }
 
     function triggerBayiKtpOcr() {
@@ -1712,7 +1633,7 @@
       if (!file) return;
 
       if (file.type && !file.type.startsWith('image/')) {
-        showToast('Pilih file gambar KTP (JPG, PNG, WEBP) yang valid.', '⚠️');
+        showToast('Pilih file gambar KTP yang valid.', '⚠️');
         event.target.value = '';
         return;
       }
@@ -1737,13 +1658,13 @@
           showBox: true,
           thumbSrc: dataUrl,
           title: `Memindai ${ktpOcrState.fileName}...`,
-          desc: 'Membaca NIK, Nama, Alamat, dan RT/RW dari KTP.',
-          progress: 20,
+          desc: 'Membaca NIK, Nama, Alamat, dan RT/RW dari KTP Indonesia.',
+          progress: 15,
           showReset: true
         });
 
         try {
-          const ocrText = await recognizeTextWithCloudOrFallback(dataUrl, (pct, statusDesc) => {
+          const ocrText = await recognizeIndonesianKtp(dataUrl, (pct, statusDesc) => {
             setKtpOcrUi({
               badgeText: `${pct}%`,
               showBox: true,
@@ -1793,17 +1714,17 @@
             showReset: true
           });
           showToast(foundSummary ? 'Data KTP terisi otomatis!' : 'OCR selesai, silakan cek atau isi manual.', foundSummary ? '✓' : '⚠️');
-        } catch (err) {
+        } catch (_err) {
           setKtpOcrUi({
-            badgeText: 'Gagal Scan',
+            badgeText: 'Cek Manual',
             showBox: true,
             thumbSrc: dataUrl,
-            title: 'OCR tidak dapat memproses gambar',
+            title: 'OCR belum dapat membaca teks',
             desc: 'Anda tetap dapat mengisi dan mengedit seluruh kolom form secara manual.',
             progress: 100,
             showReset: true
           });
-          showToast('OCR gagal, silakan isi data secara manual.', '⚠️');
+          showToast('Silakan isi data secara manual jika teks kurang jelas.', '⚠️');
         } finally {
           ktpOcrState.scanning = false;
           if (btn) btn.disabled = false;
@@ -1817,7 +1738,7 @@
     function normalizeDigitsFromOcr(str) {
       return String(str || '')
         .replace(/[oO]/g, '0')
-        .replace(/[iIl|]/g, '1')
+        .replace(/[iIl|!]/g, '1')
         .replace(/[bB]/g, '8')
         .replace(/[sS]/g, '5')
         .replace(/[gG]/g, '6')
@@ -1916,7 +1837,7 @@
       if (!file) return;
 
       if (file.type && !file.type.startsWith('image/')) {
-        showToast('Pilih file gambar KTP (JPG, PNG, WEBP) yang valid.', '⚠️');
+        showToast('Pilih file gambar KTP yang valid.', '⚠️');
         return;
       }
 
@@ -1924,13 +1845,13 @@
       const labelEl = document.getElementById('btnBayiOcrKtpLabel');
       if (btn) btn.disabled = true;
       if (labelEl) labelEl.textContent = 'Memindai...';
-      setBayiOcrStatus('Sedang memindai teks KTP dengan OCR...', 'info');
+      setBayiOcrStatus('Sedang memindai teks KTP Indonesia...', 'info');
 
       const reader = new FileReader();
       reader.onload = async function (e) {
         try {
           const dataUrl = String(e.target?.result || '');
-          const ocrText = await recognizeTextWithCloudOrFallback(dataUrl, (pct, desc) => {
+          const ocrText = await recognizeIndonesianKtp(dataUrl, (pct, desc) => {
             setBayiOcrStatus(`${desc} (${pct}%)`, 'info');
           });
 
@@ -1966,10 +1887,10 @@
               rtRwInput.value = `${parsed.rt || '001'}/${parsed.rw || '004'}`;
             }
             setBayiOcrStatus(
-              `NIK ${parsed.nik} terbaca dari KTP, namun belum terdaftar di Data HBIG. Hasil KTP diisikan & bisa diedit manual.`,
+              `NIK ${parsed.nik} terbaca dari KTP. Hasil KTP diisikan & bisa diedit manual.`,
               'warn'
             );
-            showToast(`NIK ${parsed.nik} terbaca, belum ada di Data HBIG.`, '⚠️');
+            showToast(`NIK ${parsed.nik} terbaca dari KTP!`, '✓');
             return;
           }
 
@@ -1999,7 +1920,7 @@
 
           if (filledParts.length > 0) {
             setBayiOcrStatus(
-              `Hasil OCR terisi: ${filledParts.join(' • ')}. Anda tetap dapat mengedit kolom secara manual.`,
+              `Hasil OCR terisi: ${filledParts.join(' • ')}. Tetap bisa diedit manual.`,
               'success'
             );
             showToast('Hasil OCR KTP berhasil diisikan ke form!', '✓');
@@ -2010,12 +1931,12 @@
             );
             showToast('KTP kurang jelas terbaca, silakan isi manual.', '⚠️');
           }
-        } catch (err) {
+        } catch (_err) {
           setBayiOcrStatus(
-            'OCR gagal memproses gambar. Silakan ketik pencarian atau isi data secara manual.',
+            'Silakan ketik pencarian atau isi data secara manual.',
             'warn'
           );
-          showToast('Gagal memproses OCR KTP, silakan isi manual.', '⚠️');
+          showToast('Silakan isi data secara manual.', '⚠️');
         } finally {
           if (btn) btn.disabled = false;
           if (labelEl) labelEl.textContent = 'OCR Scan KTP';
@@ -2114,7 +2035,7 @@
           <div style="flex:1;text-align:center;color:#0f172a;line-height:1.25;">
             <div style="font-size:11px;font-weight:800;letter-spacing:0.2px;">PEMERINTAH KOTA BEKASI</div>
             <div style="font-size:12px;font-weight:800;letter-spacing:0.2px;">DINAS KESEHATAN</div>
-            <div style="font-size:13px;font-weight:900;margin-top:1px;">UPTD PUSKESMAS KALIABANG TENGAH</div>
+            <div style="font-size:13px;font-weight:900;margin-top:1px;">PUSKESMAS KALIABANG TENGAH</div>
             <div style="font-size:8.5px;color:#334155;margin-top:3px;">Jalan Mawar Indah Blok A2 No.2, Kelurahan Kaliabang Tengah, Bekasi Utara</div>
             <div style="font-size:8.5px;color:#334155;">Bekasi 17125, Telepon : 021 – 88970618, Pos-el : pkm.kaliabangtengah@gmail.com</div>
           </div>
@@ -2341,7 +2262,7 @@
           <html lang="id">
           <head>
             <meta charset="UTF-8" />
-            <title>Rekap SIBIHA (A4) - UPTD Puskesmas Kaliabang Tengah</title>
+            <title>Rekap SIBIHA (A4) - Puskesmas Kaliabang Tengah</title>
             ${getRekapPrintStyles()}
           </head>
           <body>
@@ -2363,7 +2284,7 @@
           <html lang="id">
           <head>
             <meta charset="UTF-8" />
-            <title>Rekap SIBIHA (A4) - UPTD Puskesmas Kaliabang Tengah</title>
+            <title>Rekap SIBIHA (A4) - Puskesmas Kaliabang Tengah</title>
             ${getRekapPrintStyles()}
           </head>
           <body>
@@ -2746,7 +2667,7 @@
 `Assalamu'alaikum Wr. Wb.
 Yth. *${namaIbu}*,
 
-Kami dari *UPTD Puskesmas Kaliabang Tengah* (Program Triple Eliminasi) mengingatkan jadwal pemeriksaan laboratorium (*HBsAg & Anti-HBs*) untuk putra/putri Ibu (${namaBayi || 'Bayi'}) yang telah mendapatkan vaksin HBIG.
+Kami dari *Puskesmas Kaliabang Tengah* (Program Triple Eliminasi) mengingatkan jadwal pemeriksaan laboratorium (*HBsAg & Anti-HBs*) untuk putra/putri Ibu (${namaBayi || 'Bayi'}) yang telah mendapatkan vaksin HBIG.
 
 Jadwal pemantauan usia 9–12 bulan: *${rangeText}*.
 Mohon konfirmasi kehadiran atau datang ke Puskesmas sesuai jadwal. Terima kasih.`;
