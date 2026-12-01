@@ -941,12 +941,12 @@
             <div class="flex items-center justify-between gap-2">
               <div>
                 <h3 class="text-sm font-extrabold text-slate-900">Pratinjau Laporan PDF</h3>
-                <p class="text-[11px] text-slate-500">Dokumen Rekap Berkop Resmi UPTD Puskesmas</p>
+                <p class="text-[11px] text-slate-500">Dokumen Rekap Berkop Resmi UPTD Puskesmas (A4)</p>
               </div>
               <button onclick="closeRekapPdfModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
             </div>
           </div>
-          <div id="pdfPreviewContent" class="p-3 overflow-y-auto no-scrollbar bg-slate-100/80 text-xs"></div>
+          <div id="pdfPreviewContent" class="p-3 overflow-y-auto no-scrollbar bg-slate-200/80 text-xs"></div>
           <div class="p-4 border-t border-slate-100 bg-white flex gap-2 shrink-0">
             <button onclick="closeRekapPdfModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Tutup</button>
             <button onclick="printRekapPdf()" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm">🖨️ Cetak / Simpan PDF</button>
@@ -2060,97 +2060,227 @@
       showToast('File Excel data berhasil diunduh!', '📊');
     }
 
+    // =========================================================================
+    // KOP RESMI, TABEL DINAMIS A4 & BLOK TANDA TANGAN DI UJUNG AKHIR HALAMAN
+    // =========================================================================
     function buildKopPuskesmasHtml() {
       return `
-        <div style="display:flex;align-items:center;gap:12px;padding:4px 4px 10px 4px;border-bottom:3px double #0f172a;">
-          ${createBekasiLogoMarkup(52, 60)}
+        <div class="rekap-kop" style="display:flex;align-items:center;gap:14px;padding:2px 2px 10px 2px;border-bottom:3px double #0f172a;">
+          ${createBekasiLogoMarkup(58, 68)}
           <div style="flex:1;text-align:center;color:#0f172a;line-height:1.25;">
-            <div style="font-size:10.5px;font-weight:800;">PEMERINTAH KOTA BEKASI</div>
-            <div style="font-size:11.5px;font-weight:800;">DINAS KESEHATAN</div>
-            <div style="font-size:12.5px;font-weight:900;margin-top:1px;">UPTD PUSKESMAS KALIABANG TENGAH</div>
-            <div style="font-size:8.5px;color:#334155;margin-top:3px;">Jalan Mawar Indah Blok A2 No.2, Kelurahan Kaliabang Tengah, Bekasi Utara</div>
-            <div style="font-size:8.5px;color:#334155;">Bekasi 17125, Telepon : 021 – 88970618, Pos-el : pkm.kaliabangtengah@gmail.com</div>
+            <div style="font-size:11.5px;font-weight:800;letter-spacing:0.2px;">PEMERINTAH KOTA BEKASI</div>
+            <div style="font-size:12.5px;font-weight:800;letter-spacing:0.2px;">DINAS KESEHATAN</div>
+            <div style="font-size:14px;font-weight:900;margin-top:1px;">UPTD PUSKESMAS KALIABANG TENGAH</div>
+            <div style="font-size:9px;color:#334155;margin-top:3px;">Jalan Mawar Indah Blok A2 No.2, Kelurahan Kaliabang Tengah, Bekasi Utara</div>
+            <div style="font-size:9px;color:#334155;">Bekasi 17125, Telepon : 021 – 88970618, Pos-el : pkm.kaliabangtengah@gmail.com</div>
           </div>
         </div>
       `;
     }
 
-    function buildRekapTableHtml() {
+    function buildRekapDocumentBodyHtml() {
       const hbigRows = hbigList.map((h, idx) => `
         <tr>
-          <td style="border:1px solid #cbd5e1;padding:4px 5px;text-align:center;">${idx + 1}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 5px;font-weight:700;word-break:break-word;">${escapeHtml(h.nama)}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 5px;font-family:monospace;word-break:break-all;">${escapeHtml(h.nik)}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 5px;word-break:break-word;">${escapeHtml(h.alamat)} RT ${escapeHtml(h.rt)}/RW ${escapeHtml(h.rw)}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 5px;word-break:break-word;">${escapeHtml(h.faskes || '-')}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 5px;">${escapeHtml(formatShortDate(h.tglSuntik))}</td>
+          <td style="text-align:center;">${idx + 1}</td>
+          <td style="font-weight:700;">${escapeHtml(h.nama)}</td>
+          <td style="font-family:'Courier New',monospace;font-size:8.5px;">${escapeHtml(h.nik)}</td>
+          <td>${escapeHtml(h.alamat)}${(h.rt || h.rw) ? ` RT ${escapeHtml(h.rt || '001')}/RW ${escapeHtml(h.rw || '004')}` : ''}</td>
+          <td>${escapeHtml(h.faskes || '-')}</td>
+          <td style="white-space:nowrap;">${escapeHtml(formatShortDate(h.tglSuntik))}</td>
         </tr>
       `).join('');
 
       const bayiRows = bayiList.map((b, idx) => `
         <tr>
-          <td style="border:1px solid #cbd5e1;padding:4px 5px;text-align:center;">${idx + 1}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 5px;font-weight:700;word-break:break-word;">${escapeHtml(b.namaBayi)}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 5px;word-break:break-word;">${escapeHtml(b.namaIbu)}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 5px;text-align:center;">${escapeHtml(b.hasilHbsag)}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 5px;text-align:center;">${escapeHtml(b.hasilAntihbs)}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 5px;word-break:break-word;">${escapeHtml(b.uraian)}</td>
+          <td style="text-align:center;">${idx + 1}</td>
+          <td style="font-weight:700;">${escapeHtml(b.namaBayi)}</td>
+          <td>${escapeHtml(b.namaIbu)}</td>
+          <td style="text-align:center;font-weight:700;">${escapeHtml(b.hasilHbsag)}</td>
+          <td style="text-align:center;font-weight:700;">${escapeHtml(b.hasilAntihbs)}</td>
+          <td>${escapeHtml(b.uraian)}</td>
         </tr>
       `).join('');
 
       return `
-        <div style="margin-top:10px;">
-          <div style="text-align:center;font-weight:800;font-size:10.5px;margin-bottom:8px;text-transform:uppercase;">
+        <div class="rekap-doc">
+          <div class="rekap-main-title">
             REKAPITULASI DATA PENERIMA HBIG &amp; PEMANTAUAN BAYI (9–18 BULAN)
           </div>
-          <div style="font-weight:700;font-size:9.5px;margin-bottom:4px;">A. Data Penerima HBIG (${hbigList.length} Data)</div>
-          <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:8.5px;margin-bottom:10px;">
+
+          <div class="rekap-section-heading">A. Data Penerima HBIG (${hbigList.length} Data)</div>
+          <table class="rekap-table">
             <thead>
-              <tr style="background:#f1f5f9;">
-                <th style="width:7%;border:1px solid #cbd5e1;padding:4px 4px;">No</th>
-                <th style="width:20%;border:1px solid #cbd5e1;padding:4px 4px;text-align:left;">Nama Ibu</th>
-                <th style="width:21%;border:1px solid #cbd5e1;padding:4px 4px;text-align:left;">NIK</th>
-                <th style="width:23%;border:1px solid #cbd5e1;padding:4px 4px;text-align:left;">Alamat</th>
-                <th style="width:15%;border:1px solid #cbd5e1;padding:4px 4px;text-align:left;">Faskes</th>
-                <th style="width:14%;border:1px solid #cbd5e1;padding:4px 4px;text-align:left;">Tgl HBIG</th>
+              <tr>
+                <th style="width:6%;text-align:center;">No</th>
+                <th style="width:21%;">Nama Ibu</th>
+                <th style="width:20%;">NIK</th>
+                <th style="width:25%;">Alamat</th>
+                <th style="width:15%;">Faskes</th>
+                <th style="width:13%;">Tgl HBIG</th>
               </tr>
             </thead>
-            <tbody>${hbigRows}</tbody>
+            <tbody>
+              ${hbigRows || `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:10px;">Belum ada data Penerima HBIG</td></tr>`}
+            </tbody>
           </table>
 
-          <div style="font-weight:700;font-size:9.5px;margin-bottom:4px;">B. Pemantauan Bayi Usia 9–18 Bulan (${bayiList.length} Data)</div>
-          <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:8.5px;">
+          <div class="rekap-section-heading">B. Pemantauan Bayi Usia 9–18 Bulan (${bayiList.length} Data)</div>
+          <table class="rekap-table">
             <thead>
-              <tr style="background:#f1f5f9;">
-                <th style="width:7%;border:1px solid #cbd5e1;padding:4px 4px;">No</th>
-                <th style="width:22%;border:1px solid #cbd5e1;padding:4px 4px;text-align:left;">Nama Bayi</th>
-                <th style="width:20%;border:1px solid #cbd5e1;padding:4px 4px;text-align:left;">Nama Ibu</th>
-                <th style="width:13%;border:1px solid #cbd5e1;padding:4px 4px;">HBsAg</th>
-                <th style="width:14%;border:1px solid #cbd5e1;padding:4px 4px;">Anti-HBs</th>
-                <th style="width:24%;border:1px solid #cbd5e1;padding:4px 4px;text-align:left;">Keterangan</th>
+              <tr>
+                <th style="width:6%;text-align:center;">No</th>
+                <th style="width:22%;">Nama Bayi</th>
+                <th style="width:20%;">Nama Ibu</th>
+                <th style="width:12%;text-align:center;">HBsAg</th>
+                <th style="width:13%;text-align:center;">Anti-HBs</th>
+                <th style="width:27%;">Keterangan</th>
               </tr>
             </thead>
-            <tbody>${bayiRows}</tbody>
+            <tbody>
+              ${bayiRows || `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:10px;">Belum ada data Pemantauan Bayi</td></tr>`}
+            </tbody>
           </table>
 
-          <div style="margin-top:20px;display:flex;justify-content:flex-end;">
-            <div style="width:200px;text-align:center;color:#0f172a;font-size:9px;line-height:1.45;">
+          <div class="rekap-signature-wrapper">
+            <div class="rekap-signature-box">
               <div>Pembuat Laporan</div>
               <div>Tanda Tangan &amp; Nama Jelas</div>
-              <div style="height:44px;"></div>
-              <div style="font-weight:700;text-decoration:underline;">Marselena Dwi Putri, S.Tr.Keb</div>
-              <div style="font-size:8.5px;">NIP. 199603212025212035</div>
+              <div class="rekap-signature-space"></div>
+              <div class="rekap-signature-name">Marselena Dwi Putri, S.Tr.Keb</div>
+              <div class="rekap-signature-nip">NIP. 199603212025212035</div>
             </div>
           </div>
         </div>
       `;
     }
 
+    function getRekapPrintStyles() {
+      return `
+        <style>
+          @page {
+            size: A4 portrait;
+            margin: 12mm 14mm 14mm 14mm;
+          }
+          .rekap-a4-sheet {
+            width: 100%;
+            max-width: 210mm;
+            min-height: 268mm;
+            margin: 0 auto;
+            background: #ffffff;
+            color: #0f172a;
+            display: flex;
+            flex-direction: column;
+            font-family: Arial, "Helvetica Neue", sans-serif;
+          }
+          .rekap-doc {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+          }
+          .rekap-main-title {
+            text-align: center;
+            font-weight: 800;
+            font-size: 11px;
+            margin: 10px 0 10px 0;
+            text-transform: uppercase;
+            color: #0f172a;
+            letter-spacing: 0.2px;
+            page-break-after: avoid;
+            break-after: avoid;
+          }
+          .rekap-section-heading {
+            font-weight: 700;
+            font-size: 10px;
+            margin: 8px 0 5px 0;
+            color: #0f172a;
+            page-break-after: avoid;
+            break-after: avoid;
+          }
+          .rekap-table {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
+            font-size: 9px;
+            margin-bottom: 12px;
+          }
+          .rekap-table thead {
+            display: table-header-group;
+          }
+          .rekap-table tr {
+            page-break-inside: avoid;
+            break-inside: avoid;
+          }
+          .rekap-table th {
+            background: #eef2f6;
+            color: #0f172a;
+            font-weight: 700;
+            text-align: left;
+            border: 1px solid #cbd5e1;
+            padding: 5px 6px;
+            word-break: break-word;
+          }
+          .rekap-table td {
+            border: 1px solid #cbd5e1;
+            padding: 5px 6px;
+            color: #0f172a;
+            vertical-align: top;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+          }
+          .rekap-signature-wrapper {
+            margin-top: auto;
+            padding-top: 22px;
+            display: flex;
+            justify-content: flex-end;
+            page-break-inside: avoid;
+            break-inside: avoid;
+          }
+          .rekap-signature-box {
+            width: 225px;
+            text-align: center;
+            color: #0f172a;
+            font-size: 9.5px;
+            line-height: 1.45;
+            page-break-inside: avoid;
+            break-inside: avoid;
+          }
+          .rekap-signature-space {
+            height: 54px;
+          }
+          .rekap-signature-name {
+            font-weight: 700;
+            text-decoration: underline;
+            font-size: 9.5px;
+          }
+          .rekap-signature-nip {
+            font-size: 9px;
+            margin-top: 1px;
+          }
+          @media print {
+            body {
+              margin: 0 !important;
+              padding: 0 !important;
+              background: #ffffff !important;
+            }
+            .rekap-a4-sheet {
+              width: 100% !important;
+              max-width: none !important;
+              min-height: 266mm !important;
+              margin: 0 !important;
+              box-shadow: none !important;
+              border: none !important;
+            }
+          }
+        </style>
+      `;
+    }
+
     function openRekapPdfModal() {
       document.getElementById('pdfPreviewContent').innerHTML = `
-        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm text-slate-900 overflow-x-hidden">
+        ${getRekapPrintStyles()}
+        <div class="rekap-a4-sheet p-4 rounded-xl border border-slate-300 shadow-md overflow-x-hidden">
           ${buildKopPuskesmasHtml()}
-          ${buildRekapTableHtml()}
+          ${buildRekapDocumentBodyHtml()}
         </div>
       `;
       document.getElementById('pdfModalBackdrop').classList.remove('hidden');
@@ -2161,31 +2291,36 @@
     }
 
     function printRekapPdf() {
-      const printWin = window.open('', '_blank', 'width=820,height=680');
+      const printWin = window.open('', '_blank', 'width=860,height=720');
       if (!printWin) {
         showToast('Izinkan pop-up browser untuk mencetak PDF!', '⚠️');
         return;
       }
       printWin.document.write(`
         <!DOCTYPE html>
-        <html>
+        <html lang="id">
         <head>
           <meta charset="UTF-8" />
-          <title>Rekap SIBIHA - UPTD Puskesmas Kaliabang Tengah</title>
-          <style>
-            body { font-family: Arial, sans-serif; padding: 20px; color: #0f172a; }
-            @media print { @page { size: A4; margin: 12mm; } }
-          </style>
+          <title>Rekap SIBIHA (A4) - UPTD Puskesmas Kaliabang Tengah</title>
+          ${getRekapPrintStyles()}
         </head>
         <body>
-          ${buildKopPuskesmasHtml()}
-          ${buildRekapTableHtml()}
-          <script>window.onload = function(){ window.print(); };<\/script>
+          <div class="rekap-a4-sheet">
+            ${buildKopPuskesmasHtml()}
+            ${buildRekapDocumentBodyHtml()}
+          </div>
+          <script>
+            window.onload = function () {
+              setTimeout(function () {
+                window.print();
+              }, 200);
+            };
+          <\/script>
         </body>
         </html>
       `);
       printWin.document.close();
-      showToast('Menyiapkan dokumen PDF berkop resmi...', '📄');
+      showToast('Menyiapkan dokumen PDF A4 berkop resmi...', '📄');
     }
 
     function switchTab(tabName) {
