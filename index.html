@@ -198,21 +198,6 @@
           <text x="315" y="235" fill="#00A99D" fill-opacity="0.28" font-size="20" font-weight="700">+</text>
         </svg>
 
-        <!-- Master SVG Logo Kota Bekasi (digunakan konsisten di Login, Header & Kop PDF) -->
-        <div class="hidden">
-          <svg id="masterBekasiLogoSvg" style="width:54px;height:62px;flex-shrink:0;" viewBox="0 0 120 136" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M18 12C42 12 52 5 60 3C68 5 78 12 102 12V74C102 98 82 114 60 122C38 114 18 98 18 74V12Z" fill="#16A34A" stroke="#FACC15" stroke-width="5"/>
-            <rect x="20" y="78" width="80" height="34" fill="#0EA5E9"/>
-            <path d="M22 92C36 87 48 97 60 92C72 87 84 97 98 92" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.7"/>
-            <rect x="52" y="24" width="16" height="54" rx="2" fill="#FFFFFF"/>
-            <rect x="44" y="32" width="6" height="46" fill="#F8FAFC"/>
-            <rect x="70" y="32" width="6" height="46" fill="#F8FAFC"/>
-            <path d="M10 112L60 132L110 112L102 122L60 135L18 122L10 112Z" fill="#DC2626"/>
-            <rect x="26" y="114" width="68" height="12" rx="3" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
-            <text x="60" y="123" text-anchor="middle" font-size="7.5" font-weight="800" fill="#0F172A">KOTA PATRIOT</text>
-          </svg>
-        </div>
-
         <div class="relative z-10 flex flex-col items-center text-center">
           <div id="loginLogoContainer" class="w-16 h-16 mb-2.5 flex items-center justify-center"></div>
           <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">SIBIHA</h1>
@@ -300,7 +285,7 @@
         <header class="bg-gradient-to-r from-[#0284C7] via-[#0369A1] to-[#00877D] px-4 py-3 flex items-center justify-between shrink-0 z-20 shadow-md">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="logo-glow-box shrink-0">
-              <div id="headerLogoContainer" class="w-8 h-9 rounded-[11px] bg-white flex items-center justify-center p-1"></div>
+              <div id="headerLogoContainer" class="w-8 h-9 rounded-[11px] bg-white flex items-center justify-center p-0.5 overflow-hidden"></div>
             </div>
             <div class="min-w-0">
               <h2 class="text-sm font-extrabold text-white tracking-tight">SIBIHA</h2>
@@ -1017,10 +1002,12 @@
 
   <script>
     // =========================================================================
-    // KONFIGURASI DEFAULT APPS SCRIPT & OCR API KEY
+    // KONFIGURASI DEFAULT APPS SCRIPT, OCR API KEY & LOGO KOTA BEKASI
     // =========================================================================
     const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygE2x4IGWkmpaN4UgMHYsriK4Gx1XyfoRh09dnZIY2KvPye-EEsfYfoHnTK9aR6Hft/exec';
     const DEFAULT_OCR_API_KEY = '8d52ff7f2779470dad1315a2cab4c7a00b449a2ea4454ec3be9eb13dc9be368c';
+    const LOGO_BEKASI_PRIMARY_URL = './logobekasi.png';
+    const LOGO_BEKASI_FALLBACK_URL = 'https://raw.githubusercontent.com/tesarhamdani/sibiha-puskesmas/main/logobekasi.png';
 
     let syncEndpointUrl = localStorage.getItem('sibiha_sync_url') || DEFAULT_APPS_SCRIPT_URL;
     let ocrApiKey = localStorage.getItem('sibiha_ocr_api_key') || DEFAULT_OCR_API_KEY;
@@ -1036,27 +1023,7 @@
     }
 
     function createBekasiLogoMarkup(widthPx = 54, heightPx = 62) {
-      const masterSvg = document.getElementById('masterBekasiLogoSvg');
-      if (masterSvg) {
-        const clone = masterSvg.cloneNode(true);
-        clone.removeAttribute('id');
-        clone.style.width = `${widthPx}px`;
-        clone.style.height = `${heightPx}px`;
-        return clone.outerHTML;
-      }
-      return `
-        <svg style="width:${widthPx}px;height:${heightPx}px;flex-shrink:0;" viewBox="0 0 120 136" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M18 12C42 12 52 5 60 3C68 5 78 12 102 12V74C102 98 82 114 60 122C38 114 18 98 18 74V12Z" fill="#16A34A" stroke="#FACC15" stroke-width="5"/>
-          <rect x="20" y="78" width="80" height="34" fill="#0EA5E9"/>
-          <path d="M22 92C36 87 48 97 60 92C72 87 84 97 98 92" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.7"/>
-          <rect x="52" y="24" width="16" height="54" rx="2" fill="#FFFFFF"/>
-          <rect x="44" y="32" width="6" height="46" fill="#F8FAFC"/>
-          <rect x="70" y="32" width="6" height="46" fill="#F8FAFC"/>
-          <path d="M10 112L60 132L110 112L102 122L60 135L18 122L10 112Z" fill="#DC2626"/>
-          <rect x="26" y="114" width="68" height="12" rx="3" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
-          <text x="60" y="123" text-anchor="middle" font-size="7.5" font-weight="800" fill="#0F172A">KOTA PATRIOT</text>
-        </svg>
-      `;
+      return `<img src="${LOGO_BEKASI_PRIMARY_URL}" data-fallback-src="${LOGO_BEKASI_FALLBACK_URL}" onerror="if(!this.dataset.fb&&this.dataset.fallbackSrc){this.dataset.fb='1';this.src=this.dataset.fallbackSrc;}" alt="Logo Kota Bekasi" style="width:${widthPx}px;height:${heightPx}px;object-fit:contain;flex-shrink:0;" />`;
     }
 
     function renderLogoSlot(containerId, widthPx, heightPx) {
@@ -1150,9 +1117,6 @@
       }
     }
 
-    /**
-     * Mengirim seluruh data (Users, HBIG, Bayi) ke Google Sheets secara otomatis setiap kali data berubah
-     */
     async function pushToGoogleSheets(showNotification = false) {
       if (!syncEndpointUrl) {
         updateSyncVisualIndicator('offline');
@@ -1191,9 +1155,6 @@
       }
     }
 
-    /**
-     * Menarik data terbaru dari Google Sheets (otomatis saat aplikasi dibuka / tombol Sync)
-     */
     async function pullFromGoogleSheets(showNotification = false) {
       if (!syncEndpointUrl) {
         updateSyncVisualIndicator('offline');
@@ -1256,9 +1217,6 @@
       }
     }
 
-    /**
-     * Tombol Sync Manual di Header: menarik data terbaru lalu memastikan data sinkron
-     */
     async function manualFullSync() {
       if (isSyncingNow) return;
       const pulled = await pullFromGoogleSheets(false);
@@ -2975,7 +2933,7 @@ Mohon konfirmasi kehadiran atau datang ke Puskesmas sesuai jadwal. Terima kasih.
     }
 
     // Inisialisasi Awal Aplikasi
-    renderLogoSlot('loginLogoContainer', 54, 62);
+    renderLogoSlot('loginLogoContainer', 56, 64);
     renderLogoSlot('headerLogoContainer', 24, 28);
     setStatusBarTheme(false);
     updateAndroidClock();
