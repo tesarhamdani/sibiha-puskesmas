@@ -8,7 +8,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <!-- Pustaka OCR sisi klien sebagai cadangan (fallback) jika API OCR offline -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script>
     tailwind.config = {
@@ -205,7 +204,6 @@
           <p class="text-[11px] text-slate-600 mt-1">UPTD Puskesmas Kaliabang Tengah • Kota Bekasi</p>
         </div>
 
-        <!-- Form Login -->
         <form id="loginFormBox" onsubmit="handleLogin(event)" class="relative z-10 space-y-3 mt-4">
           <div>
             <div class="flex items-center justify-between mb-1">
@@ -241,7 +239,6 @@
           </div>
         </form>
 
-        <!-- Form Daftar Akun Baru -->
         <form id="registerFormBox" onsubmit="handleRegister(event)" class="hidden relative z-10 space-y-3 mt-4">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Petugas</label>
@@ -304,7 +301,6 @@
           </div>
         </header>
 
-        <!-- Banner Ucapan Selamat Datang Setelah Login -->
         <div id="welcomeGreetingBanner" class="hidden px-4 pt-2.5 pb-1 shrink-0 z-10">
           <div class="bg-white/95 border border-sky-200/80 rounded-2xl px-3.5 py-2 shadow-xs flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
@@ -429,7 +425,6 @@
               </div>
             </div>
 
-            <!-- Sasaran Target Capaian % -->
             <div class="bg-white/95 rounded-2xl border border-slate-100 shadow-sm p-4 space-y-3.5">
               <div class="flex items-center justify-between gap-2">
                 <div>
@@ -567,12 +562,12 @@
           <form id="hbigForm" onsubmit="saveHbigForm(event)" class="p-5 overflow-y-auto no-scrollbar space-y-3.5 text-xs">
             <input type="hidden" id="hbigEditId" />
 
-            <!-- Fitur OCR Scan KTP (Cloud OCR API + Fallback Lokal + Manual) -->
+            <!-- OCR Scan KTP -->
             <div class="bg-sky-50/80 p-3 rounded-2xl border border-sky-200/80 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <span class="text-[11px] font-extrabold text-sky-950 block">OCR Scan KTP (Auto-Fill)</span>
-                  <span class="text-[10px] text-slate-500 block">Isi otomatis via API OCR; tetap bisa diketik/diedit manual</span>
+                  <span class="text-[10px] text-slate-500 block">Foto KTP tegak &amp; jelas; tetap bisa diedit manual</span>
                 </div>
                 <span id="ocrStatusBadge" class="px-2 py-0.5 rounded-full bg-white text-sky-800 border border-sky-200 text-[9px] font-extrabold shrink-0">
                   Siap Scan
@@ -632,15 +627,8 @@
               </div>
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Faskes Bersalin</label>
-                <input type="text" id="fHbigFaskes" list="faskesSuggestions" placeholder="RS THB / RS EMHAKA"
+                <input type="text" id="fHbigFaskes" autocomplete="off" placeholder="Ketik manual faskes bersalin..."
                   class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800 uppercase focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
-                <datalist id="faskesSuggestions">
-                  <option value="RS EMHAKA">
-                  <option value="RS THB">
-                  <option value="RS PRIMAYA UTARA">
-                  <option value="RS CITRA HARAPAN">
-                  <option value="BPM WARSIH">
-                </datalist>
               </div>
             </div>
 
@@ -705,7 +693,7 @@
                 class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none"></textarea>
             </div>
 
-            <!-- Fitur Pilih / Ambil Foto Bukti Penerima HBIG -->
+            <!-- Foto Bukti Vaksin / Buku KIA -->
             <div class="space-y-1.5">
               <label class="block font-bold text-slate-700">Foto Bukti Vaksin / Buku KIA (Opsional)</label>
               <input type="file" id="fHbigFotoInput" accept="image/*" capture="environment" onchange="handlePhotoSelected(event, 'hbig')" class="hidden" />
@@ -750,7 +738,6 @@
           <form id="bayiForm" onsubmit="saveBayiForm(event)" class="p-5 overflow-y-auto no-scrollbar space-y-3.5 text-xs">
             <input type="hidden" id="bayiEditId" />
 
-            <!-- Pencarian Data Ibu (NIK / Nama Ibu) + OCR Scan KTP -->
             <div id="bayiIbuLookupBox" class="relative bg-kemenkes-tealLight/55 p-3 rounded-2xl border border-kemenkes-teal/30 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <label for="fBayiCariIbu" class="block text-[11px] font-extrabold text-kemenkes-tealDark">Cari Data Ibu (NIK / Nama Ibu)</label>
@@ -870,7 +857,7 @@
                 class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none"></textarea>
             </div>
 
-            <!-- Fitur Pilih / Ambil Foto Bukti Pemantauan Bayi -->
+            <!-- Foto Bukti Pemantauan Bayi -->
             <div class="space-y-1.5">
               <label class="block font-bold text-slate-700">Foto Bukti Hasil Lab / Buku KIA (Opsional)</label>
               <input type="file" id="fBayiFotoInput" accept="image/*" capture="environment" onchange="handlePhotoSelected(event, 'bayi')" class="hidden" />
@@ -1001,9 +988,6 @@
   </div>
 
   <script>
-    // =========================================================================
-    // KONFIGURASI DEFAULT APPS SCRIPT, OCR API KEY & LOGO KOTA BEKASI
-    // =========================================================================
     const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygE2x4IGWkmpaN4UgMHYsriK4Gx1XyfoRh09dnZIY2KvPye-EEsfYfoHnTK9aR6Hft/exec';
     const DEFAULT_OCR_API_KEY = '8d52ff7f2779470dad1315a2cab4c7a00b449a2ea4454ec3be9eb13dc9be368c';
     const LOGO_BEKASI_PRIMARY_URL = './logobekasi.png';
@@ -1100,13 +1084,10 @@
         localStorage.setItem('sibiha_hbig', JSON.stringify(hbigList));
         localStorage.setItem('sibiha_bayi', JSON.stringify(bayiList));
       } catch (e) {
-        showToast('Penyimpanan lokal penuh, foto terlalu besar.', '⚠️');
+        showToast('Penyimpanan lokal penuh, ukuran foto dikecilkan otomatis.', '⚠️');
       }
     }
 
-    // =========================================================================
-    // SINKRONISASI OTOMATIS & MANUAL DENGAN GOOGLE APPS SCRIPT / SHEETS
-    // =========================================================================
     function updateSyncVisualIndicator(state) {
       const icon = document.getElementById('syncIcon');
       if (!icon) return;
@@ -1264,7 +1245,7 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         banner.classList.add('hidden');
-      }, 2800);
+      }, 3200);
     }
 
     function toggleFrameMode() {
@@ -1448,29 +1429,76 @@
 
     function triggerPhotoPicker(inputId) {
       const input = document.getElementById(inputId);
-      if (input) input.click();
+      if (!input) return;
+      input.value = '';
+      input.click();
+    }
+
+    function compressPhotoForStorage(dataUrl, maxWidth = 900, quality = 0.72) {
+      return new Promise((resolve) => {
+        try {
+          const img = new Image();
+          img.onload = function () {
+            let w = img.width || 800;
+            let h = img.height || 600;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve(dataUrl);
+              return;
+            }
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = function () {
+            resolve(dataUrl);
+          };
+          img.src = dataUrl;
+        } catch (err) {
+          resolve(dataUrl);
+        }
+      });
     }
 
     function handlePhotoSelected(event, scope) {
-      const file = event.target?.files?.[0];
-      if (!file) return;
+      try {
+        const file = event.target?.files?.[0];
+        if (!file) return;
 
-      if (!file.type.startsWith('image/')) {
-        showToast('Pilih file gambar (JPG, PNG, WEBP) yang valid.', '⚠️');
-        event.target.value = '';
-        return;
+        if (file.type && !file.type.startsWith('image/')) {
+          showToast('Pilih file gambar (JPG, PNG, WEBP) yang valid.', '⚠️');
+          event.target.value = '';
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = async function (e) {
+          try {
+            const rawData = String(e.target?.result || '');
+            if (!rawData) {
+              showToast('Gambar kosong, silakan coba ambil foto lagi.', '⚠️');
+              return;
+            }
+            const compressed = await compressPhotoForStorage(rawData, 900, 0.72);
+            setPhotoState(scope, file.name || `bukti_${scope}.jpg`, compressed);
+            showToast('Foto bukti berhasil diambil & siap disimpan!', '📷');
+          } catch (innerErr) {
+            showToast('Gagal memproses foto bukti.', '⚠️');
+          }
+        };
+        reader.onerror = function () {
+          showToast('Gagal membaca file foto.', '⚠️');
+        };
+        reader.readAsDataURL(file);
+      } catch (err) {
+        showToast('Terjadi kendala saat memilih foto.', '⚠️');
       }
-
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        const resultData = e.target?.result || '';
-        setPhotoState(scope, file.name, resultData);
-        showToast(`Foto "${file.name}" berhasil dipilih.`, '📷');
-      };
-      reader.onerror = function () {
-        showToast('Gagal membaca file foto.', '⚠️');
-      };
-      reader.readAsDataURL(file);
     }
 
     function setPhotoState(scope, fileName, dataUrl) {
@@ -1503,67 +1531,86 @@
     }
 
     // =========================================================================
-    // ENGINE OCR KTP (CLOUD API OCR.SPACE + FALLBACK TESSERACT.JS)
+    // ENGINE OCR KTP (CLOUD API OCR.SPACE ENGINE 2 & 1 + FALLBACK TESSERACT.JS)
     // =========================================================================
-    function compressImageForOcr(dataUrl, maxWidth = 1280, quality = 0.85) {
+    function compressImageForOcr(dataUrl, maxWidth = 1400, quality = 0.9) {
       return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = function () {
-          let w = img.width;
-          let h = img.height;
-          if (w > maxWidth) {
-            h = Math.round((h * maxWidth) / w);
-            w = maxWidth;
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          resolve(canvas.toDataURL('image/jpeg', quality));
-        };
-        img.onerror = function () {
+        try {
+          const img = new Image();
+          img.onload = function () {
+            let w = img.width || 1000;
+            let h = img.height || 700;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve(dataUrl);
+              return;
+            }
+            ctx.filter = 'contrast(1.25) brightness(1.05)';
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = function () {
+            resolve(dataUrl);
+          };
+          img.src = dataUrl;
+        } catch (e) {
           resolve(dataUrl);
-        };
-        img.src = dataUrl;
+        }
       });
+    }
+
+    async function callOcrSpace(base64Image, engineNumber) {
+      const formData = new FormData();
+      formData.append('base64Image', base64Image);
+      formData.append('language', 'eng');
+      formData.append('isOverlayRequired', 'false');
+      formData.append('detectOrientation', 'true');
+      formData.append('scale', 'true');
+      formData.append('OCREngine', String(engineNumber));
+
+      const res = await fetch('https://api.ocr.space/parse/image', {
+        method: 'POST',
+        headers: {
+          'apikey': ocrApiKey
+        },
+        body: formData
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      if (!json.IsErroredOnProcessing && Array.isArray(json.ParsedResults) && json.ParsedResults.length > 0) {
+        return json.ParsedResults.map(r => r.ParsedText || '').join('\n').trim();
+      }
+      return '';
     }
 
     async function recognizeTextWithCloudOrFallback(dataUrl, onProgress) {
       if (ocrApiKey) {
         try {
-          if (onProgress) onProgress(35, 'Mengoptimalkan foto KTP...');
-          const compressedBase64 = await compressImageForOcr(dataUrl, 1280, 0.86);
+          if (onProgress) onProgress(30, 'Menyiapkan foto KTP...');
+          const compressedBase64 = await compressImageForOcr(dataUrl, 1400, 0.9);
 
-          if (onProgress) onProgress(60, 'Mengirim ke server OCR...');
-          const formData = new FormData();
-          formData.append('base64Image', compressedBase64);
-          formData.append('language', 'eng');
-          formData.append('isOverlayRequired', 'false');
-          formData.append('detectOrientation', 'true');
-          formData.append('scale', 'true');
-          formData.append('OCREngine', '2');
+          if (onProgress) onProgress(55, 'Membaca KTP via server OCR...');
+          let text = await callOcrSpace(compressedBase64, 2);
 
-          const res = await fetch('https://api.ocr.space/parse/image', {
-            method: 'POST',
-            headers: {
-              'apikey': ocrApiKey
-            },
-            body: formData
-          });
+          if (!text || text.replace(/\s+/g, '').length < 10) {
+            if (onProgress) onProgress(75, 'Mencoba mode pemindaian alternatif...');
+            text = await callOcrSpace(compressedBase64, 1);
+          }
 
-          if (res.ok) {
-            const json = await res.json();
-            if (!json.IsErroredOnProcessing && Array.isArray(json.ParsedResults) && json.ParsedResults.length > 0) {
-              const text = json.ParsedResults.map(r => r.ParsedText || '').join('\n').trim();
-              if (text) {
-                if (onProgress) onProgress(95, 'Teks KTP berhasil dibaca!');
-                return text;
-              }
-            }
+          if (text) {
+            if (onProgress) onProgress(95, 'Teks KTP berhasil dibaca!');
+            return text;
           }
         } catch (cloudErr) {
-          // Lanjut ke fallback Tesseract.js jika offline atau API gagal
+          // Lanjut ke fallback Tesseract.js
         }
       }
 
@@ -1572,7 +1619,7 @@
           logger: (m) => {
             if (m && m.status === 'recognizing text' && typeof m.progress === 'number' && onProgress) {
               const pct = Math.min(95, Math.max(30, Math.round(30 + m.progress * 65)));
-              onProgress(pct, `Membaca teks KTP offline... (${Math.round(m.progress * 100)}%)`);
+              onProgress(pct, `Membaca teks KTP... (${Math.round(m.progress * 100)}%)`);
             }
           }
         });
@@ -1589,7 +1636,9 @@
 
     function triggerBayiKtpOcr() {
       const input = document.getElementById('fBayiOcrKtpInput');
-      if (input) input.click();
+      if (!input) return;
+      input.value = '';
+      input.click();
     }
 
     function setBayiOcrStatus(message, tone = 'info') {
@@ -1662,7 +1711,7 @@
       const file = event.target?.files?.[0];
       if (!file) return;
 
-      if (!file.type.startsWith('image/')) {
+      if (file.type && !file.type.startsWith('image/')) {
         showToast('Pilih file gambar KTP (JPG, PNG, WEBP) yang valid.', '⚠️');
         event.target.value = '';
         return;
@@ -1676,7 +1725,7 @@
         const dataUrl = String(e.target?.result || '');
         ktpOcrState = {
           scanning: true,
-          fileName: file.name,
+          fileName: file.name || 'ktp_scan.jpg',
           previewData: dataUrl,
           rawText: ''
         };
@@ -1687,7 +1736,7 @@
           badgeText: 'Memproses',
           showBox: true,
           thumbSrc: dataUrl,
-          title: `Memindai ${file.name}...`,
+          title: `Memindai ${ktpOcrState.fileName}...`,
           desc: 'Membaca NIK, Nama, Alamat, dan RT/RW dari KTP.',
           progress: 20,
           showReset: true
@@ -1699,7 +1748,7 @@
               badgeText: `${pct}%`,
               showBox: true,
               thumbSrc: dataUrl,
-              title: `Membaca ${file.name}...`,
+              title: `Membaca ${ktpOcrState.fileName}...`,
               desc: statusDesc,
               progress: pct,
               showReset: true
@@ -1710,9 +1759,7 @@
           const parsed = parseKtpFieldsFromOcr(ocrText);
 
           const namaEl = document.getElementById('fHbigNama');
-          if (parsed.nama && namaEl) {
-            namaEl.value = parsed.nama;
-          }
+          if (parsed.nama && namaEl) namaEl.value = parsed.nama;
 
           const nikEl = document.getElementById('fHbigNik');
           if (parsed.nik && nikEl) {
@@ -1721,19 +1768,13 @@
           }
 
           const alamatEl = document.getElementById('fHbigAlamat');
-          if (parsed.alamat && alamatEl) {
-            alamatEl.value = parsed.alamat;
-          }
+          if (parsed.alamat && alamatEl) alamatEl.value = parsed.alamat;
 
           const rtEl = document.getElementById('fHbigRt');
-          if (parsed.rt && rtEl) {
-            rtEl.value = parsed.rt;
-          }
+          if (parsed.rt && rtEl) rtEl.value = parsed.rt;
 
           const rwEl = document.getElementById('fHbigRw');
-          if (parsed.rw && rwEl) {
-            rwEl.value = parsed.rw;
-          }
+          if (parsed.rw && rwEl) rwEl.value = parsed.rw;
 
           const foundSummary = [
             parsed.nama ? `Nama: ${parsed.nama}` : '',
@@ -1746,7 +1787,7 @@
             badgeText: foundSummary ? 'Terbaca' : 'Cek Manual',
             showBox: true,
             thumbSrc: dataUrl,
-            title: foundSummary ? 'Nama, NIK, Alamat, RT/RW terisi otomatis' : 'Teks KTP kurang jelas',
+            title: foundSummary ? 'Data KTP berhasil terisi otomatis' : 'Teks KTP kurang jelas',
             desc: foundSummary || 'Silakan periksa atau ketik data secara manual.',
             progress: 100,
             showReset: true
@@ -1773,22 +1814,28 @@
       reader.readAsDataURL(file);
     }
 
+    function normalizeDigitsFromOcr(str) {
+      return String(str || '')
+        .replace(/[oO]/g, '0')
+        .replace(/[iIl|]/g, '1')
+        .replace(/[bB]/g, '8')
+        .replace(/[sS]/g, '5')
+        .replace(/[gG]/g, '6')
+        .replace(/[zZ]/g, '2')
+        .replace(/\D/g, '');
+    }
+
     function extractNikFromOcrText(rawText) {
       const lines = String(rawText || '').split(/\r?\n/);
       for (const line of lines) {
         if (/nik/i.test(line)) {
-          const normalized = line
-            .replace(/nik/ig, '')
-            .replace(/[oO]/g, '0')
-            .replace(/[iIl|]/g, '1')
-            .replace(/[bB]/g, '8')
-            .replace(/[sS]/g, '5')
-            .replace(/\D/g, '');
-          const match16 = normalized.match(/\d{16}/);
+          const after = line.split(/[:=]/).slice(1).join('') || line.replace(/nik/ig, '');
+          const digits = normalizeDigitsFromOcr(after);
+          const match16 = digits.match(/\d{16}/);
           if (match16) return match16[0];
         }
       }
-      const allDigits = String(rawText || '').replace(/\D/g, '');
+      const allDigits = normalizeDigitsFromOcr(rawText);
       const fallbackMatch = allDigits.match(/\d{16}/);
       return fallbackMatch ? fallbackMatch[0] : '';
     }
@@ -1810,9 +1857,9 @@
         const line = lines[i];
         const lower = line.toLowerCase();
 
-        if (!nama && /^(nama|narnal|namal)\b/i.test(lower)) {
+        if (!nama && /^(nama|narnal|namal|narna)\b/i.test(lower)) {
           const afterColon = line.split(/[:=]/).slice(1).join(':').trim();
-          const candidate = afterColon || line.replace(/^(nama|narnal|namal)\s*/i, '').trim();
+          const candidate = afterColon || line.replace(/^(nama|narnal|namal|narna)\s*/i, '').trim();
           const cleanedName = candidate.replace(/[^A-Za-z.,'\-\s]/g, '').replace(/\s+/g, ' ').trim();
           if (cleanedName.length >= 3 && !/nik|tempat|tgl|lahir|alamat|agama|status|pekerjaan/i.test(cleanedName)) {
             nama = cleanedName.toUpperCase();
@@ -1847,7 +1894,7 @@
       }
 
       if (!nama && nik) {
-        const nikLineIdx = lines.findIndex(l => l.replace(/\D/g, '').includes(nik.slice(0, 8)));
+        const nikLineIdx = lines.findIndex(l => normalizeDigitsFromOcr(l).includes(nik.slice(0, 8)));
         if (nikLineIdx !== -1 && lines[nikLineIdx + 1]) {
           const candidate = lines[nikLineIdx + 1]
             .replace(/^(nama|narnal)\s*[:.]?\s*/i, '')
@@ -1868,7 +1915,7 @@
       event.target.value = '';
       if (!file) return;
 
-      if (!file.type.startsWith('image/')) {
+      if (file.type && !file.type.startsWith('image/')) {
         showToast('Pilih file gambar KTP (JPG, PNG, WEBP) yang valid.', '⚠️');
         return;
       }
@@ -2056,23 +2103,20 @@
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('File Excel data berhasil diunduh!', '📊');
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast('File Excel disimpan ke folder Download HP!', '📊');
     }
 
-    // =========================================================================
-    // KOP RESMI, TABEL DINAMIS A4 & BLOK TANDA TANGAN DI UJUNG AKHIR HALAMAN
-    // =========================================================================
     function buildKopPuskesmasHtml() {
       return `
-        <div class="rekap-kop" style="display:flex;align-items:center;gap:14px;padding:2px 2px 10px 2px;border-bottom:3px double #0f172a;">
-          ${createBekasiLogoMarkup(58, 68)}
+        <div class="rekap-kop" style="display:flex;align-items:center;gap:12px;padding:2px 2px 10px 2px;border-bottom:3px double #0f172a;">
+          ${createBekasiLogoMarkup(54, 64)}
           <div style="flex:1;text-align:center;color:#0f172a;line-height:1.25;">
-            <div style="font-size:11.5px;font-weight:800;letter-spacing:0.2px;">PEMERINTAH KOTA BEKASI</div>
-            <div style="font-size:12.5px;font-weight:800;letter-spacing:0.2px;">DINAS KESEHATAN</div>
-            <div style="font-size:14px;font-weight:900;margin-top:1px;">UPTD PUSKESMAS KALIABANG TENGAH</div>
-            <div style="font-size:9px;color:#334155;margin-top:3px;">Jalan Mawar Indah Blok A2 No.2, Kelurahan Kaliabang Tengah, Bekasi Utara</div>
-            <div style="font-size:9px;color:#334155;">Bekasi 17125, Telepon : 021 – 88970618, Pos-el : pkm.kaliabangtengah@gmail.com</div>
+            <div style="font-size:11px;font-weight:800;letter-spacing:0.2px;">PEMERINTAH KOTA BEKASI</div>
+            <div style="font-size:12px;font-weight:800;letter-spacing:0.2px;">DINAS KESEHATAN</div>
+            <div style="font-size:13px;font-weight:900;margin-top:1px;">UPTD PUSKESMAS KALIABANG TENGAH</div>
+            <div style="font-size:8.5px;color:#334155;margin-top:3px;">Jalan Mawar Indah Blok A2 No.2, Kelurahan Kaliabang Tengah, Bekasi Utara</div>
+            <div style="font-size:8.5px;color:#334155;">Bekasi 17125, Telepon : 021 – 88970618, Pos-el : pkm.kaliabangtengah@gmail.com</div>
           </div>
         </div>
       `;
@@ -2291,35 +2335,56 @@
     }
 
     function printRekapPdf() {
-      const printWin = window.open('', '_blank', 'width=860,height=720');
-      if (!printWin) {
-        showToast('Izinkan pop-up browser untuk mencetak PDF!', '⚠️');
+      if (window.AndroidBridge && typeof window.AndroidBridge.printHtmlPdf === 'function') {
+        const fullHtml = `
+          <!DOCTYPE html>
+          <html lang="id">
+          <head>
+            <meta charset="UTF-8" />
+            <title>Rekap SIBIHA (A4) - UPTD Puskesmas Kaliabang Tengah</title>
+            ${getRekapPrintStyles()}
+          </head>
+          <body>
+            <div class="rekap-a4-sheet">
+              ${buildKopPuskesmasHtml()}
+              ${buildRekapDocumentBodyHtml()}
+            </div>
+          </body>
+          </html>
+        `;
+        window.AndroidBridge.printHtmlPdf(fullHtml, 'Rekap_SIBIHA_Puskesmas_Kaliabang_Tengah');
         return;
       }
-      printWin.document.write(`
-        <!DOCTYPE html>
-        <html lang="id">
-        <head>
-          <meta charset="UTF-8" />
-          <title>Rekap SIBIHA (A4) - UPTD Puskesmas Kaliabang Tengah</title>
-          ${getRekapPrintStyles()}
-        </head>
-        <body>
-          <div class="rekap-a4-sheet">
-            ${buildKopPuskesmasHtml()}
-            ${buildRekapDocumentBodyHtml()}
-          </div>
-          <script>
-            window.onload = function () {
-              setTimeout(function () {
-                window.print();
-              }, 200);
-            };
-          <\/script>
-        </body>
-        </html>
-      `);
-      printWin.document.close();
+
+      const printWin = window.open('', '_blank', 'width=860,height=720');
+      if (printWin) {
+        printWin.document.write(`
+          <!DOCTYPE html>
+          <html lang="id">
+          <head>
+            <meta charset="UTF-8" />
+            <title>Rekap SIBIHA (A4) - UPTD Puskesmas Kaliabang Tengah</title>
+            ${getRekapPrintStyles()}
+          </head>
+          <body>
+            <div class="rekap-a4-sheet">
+              ${buildKopPuskesmasHtml()}
+              ${buildRekapDocumentBodyHtml()}
+            </div>
+            <script>
+              window.onload = function () {
+                setTimeout(function () {
+                  window.print();
+                }, 200);
+              };
+            <\/script>
+          </body>
+          </html>
+        `);
+        printWin.document.close();
+      } else {
+        window.print();
+      }
       showToast('Menyiapkan dokumen PDF A4 berkop resmi...', '📄');
     }
 
@@ -3067,7 +3132,6 @@ Mohon konfirmasi kehadiran atau datang ke Puskesmas sesuai jadwal. Terima kasih.
       el.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     }
 
-    // Inisialisasi Awal Aplikasi
     renderLogoSlot('loginLogoContainer', 56, 64);
     renderLogoSlot('headerLogoContainer', 24, 28);
     setStatusBarTheme(false);
@@ -3075,7 +3139,6 @@ Mohon konfirmasi kehadiran atau datang ke Puskesmas sesuai jadwal. Terima kasih.
     setInterval(updateAndroidClock, 30000);
     refreshAllViews();
 
-    // Otomatis sinkronisasi dengan Google Sheets saat aplikasi dibuka
     pullFromGoogleSheets(false);
   </script>
 </body>
