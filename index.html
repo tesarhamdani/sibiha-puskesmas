@@ -1,96 +1,3024 @@
-/**
- * Konfigurasi pusat SIBIHA:
- * Isi appsScriptUrl dengan URL Web App (/exec) dari Google Apps Script Anda.
- * Isi googleVisionApiKey dengan API Key Cloud Vision jika ingin memakai GGapi.
- */
-window.SIBIHA_CONFIG = {
-  appsScriptUrl: localStorage.getItem('sibiha_sync_url') || 'https://script.google.com/macros/s/AKfycbygE2x4IGWkmpaN4UgMHYsriK4Gx1XyfoRh09dnZIY2KvPye-EEsfYfoHnTK9aR6Hft/exec',
-  googleVisionApiKey: localStorage.getItem('sibiha_gcv_key') || '8d52ff7f2779470dad1315a2cab4c7a00b449a2ea4454ec3be9eb13dc9be368c'
-};
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SIBIHA — Sistem Informasi Bayi dan HBIG</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Pustaka OCR sisi klien sebagai cadangan (fallback) jika API OCR offline -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            kemenkes: {
+              teal: '#00A99D',
+              tealDark: '#00877D',
+              tealLight: '#E6F7F6',
+              lime: '#B5D334',
+              limeDark: '#96B220',
+              limeLight: '#F4F9DF',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #dff3ef;
+    }
 
-function getAppsScriptUrl() {
-  return (window.SIBIHA_CONFIG?.appsScriptUrl || localStorage.getItem('sibiha_sync_url') || '').trim();
-}
+    .hidden {
+      display: none !important;
+    }
 
-/**
- * Mengirim seluruh data (atau satu aksi) ke Google Apps Script secara otomatis.
- */
-async function pushToAppsScript(action = 'saveAll', extraPayload = {}) {
-  const url = getAppsScriptUrl();
-  if (!url) return { ok: false, offlineOnly: true };
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
 
-  try {
-    await fetch(url, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action,
-        hbig: hbigList,
-        bayi: bayiList,
-        users: usersList,
-        updatedAt: new Date().toISOString(),
-        ...extraPayload
-      })
+    .sibiha-soft-bg {
+      background: linear-gradient(155deg, #dff3ef 0%, #e7f4f8 52%, #d9eee8 100%);
+      position: relative;
+    }
+
+    .logo-glow-box {
+      padding: 2.5px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #38BDF8 0%, #34D399 50%, #FACC15 100%);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.45), 0 0 6px rgba(181, 211, 52, 0.4);
+    }
+
+    @media (min-width: 640px) {
+      .phone-wrapper {
+        height: 100dvh;
+        width: 100vw;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        background: radial-gradient(circle at top left, #dff3ef 0%, #e7f4f8 55%, #d9eee8 100%);
+      }
+      .phone-frame {
+        width: 400px;
+        height: min(820px, calc(100dvh - 2rem));
+        border-radius: 42px;
+        border: 10px solid #1E293B;
+        box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25), 0 0 0 2px #475569;
+        position: relative;
+        overflow: hidden;
+        background: #F8FAFC;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .phone-frame.fullscreen-mode {
+        width: 100%;
+        max-width: 540px;
+        height: calc(100dvh - 2rem);
+        border-radius: 24px;
+        border: 2px solid #CBD5E1;
+      }
+      .phone-notch {
+        display: flex;
+      }
+    }
+
+    @media (max-width: 639px) {
+      .phone-wrapper {
+        width: 100vw;
+        height: 100dvh;
+        background: #F8FAFC;
+      }
+      .phone-frame {
+        width: 100%;
+        height: 100dvh;
+        position: relative;
+        overflow: hidden;
+        background: #F8FAFC;
+      }
+      .phone-notch, .desktop-toolbar {
+        display: none !important;
+      }
+    }
+
+    .safe-bottom-nav {
+      padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .safe-scroll-pad {
+      padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.5; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toolbar Kontrol Preview Desktop -->
+  <div class="desktop-toolbar hidden sm:flex fixed top-4 right-4 z-50 items-center gap-2 bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-2xl shadow-lg border border-slate-200">
+    <span class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+      <span class="w-2 h-2 rounded-full bg-kemenkes-teal animate-pulse"></span>
+      SIBIHA Cloud Sync
+    </span>
+    <button onclick="toggleFrameMode()" id="btnFrameToggle" class="ml-1 text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-kemenkes-teal hover:text-white text-slate-700 transition">
+      Perluas Layar
+    </button>
+    <button onclick="pullFromGoogleSheets(true)" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200/70 transition" title="Tarik data terbaru dari Spreadsheet">
+      Tarik Sheets
+    </button>
+  </div>
+
+  <div class="phone-wrapper">
+    <div id="phoneFrame" class="phone-frame flex flex-col">
+
+      <!-- Android Status Bar + Punch Hole Camera -->
+      <div id="androidStatusBar" class="phone-notch hidden sm:flex items-center justify-between px-6 pt-2.5 pb-1.5 bg-[#E8F6F4] text-[11px] font-bold text-slate-700 select-none shrink-0 z-30 transition-colors">
+        <span id="androidClock">12:33</span>
+        <div id="androidCameraDot" class="w-3.5 h-3.5 rounded-full bg-slate-900 border border-slate-700 shadow-inner"></div>
+        <div class="flex items-center gap-1.5">
+          <svg id="androidWifiIcon" class="w-3.5 h-3.5 text-slate-700" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21L15.6 16.2C14.6 15.45 13.35 15 12 15C10.65 15 9.4 15.45 8.4 16.2L12 21ZM12 3C7.95 3 4.21 4.34 1.2 6.6L3 9C5.5 7.12 8.62 6 12 6C15.38 6 18.5 7.12 21 9L22.8 6.6C19.79 4.34 16.05 3 12 3ZM12 9C9.3 9 6.81 9.89 4.8 11.4L6.6 13.8C8.1 12.67 9.97 12 12 12C14.03 12 15.9 12.67 17.4 13.8L19.2 11.4C17.19 9.89 14.7 9 12 9Z"/></svg>
+          <div class="flex items-center gap-0.5">
+            <span class="text-[10px]">100%</span>
+            <div id="androidBatteryFrame" class="w-4 h-2.5 border border-slate-700 rounded-[3px] p-[1px] flex items-center">
+              <div id="androidBatteryFill" class="w-full h-full bg-kemenkes-teal rounded-[1px]"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast Notification Banner -->
+      <div id="toastBanner" class="hidden absolute top-11 left-3 right-3 z-50 bg-slate-900/95 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-medium backdrop-blur-md animate-fade-in">
+        <span id="toastIcon" class="w-6 h-6 rounded-full bg-kemenkes-teal flex items-center justify-center shrink-0 text-white font-bold">✓</span>
+        <span id="toastText" class="flex-1 leading-snug">Sinkronisasi berhasil!</span>
+      </div>
+
+      <!-- 1. LAYAR LOGIN / REGISTER -->
+      <div id="loginScreen" class="flex-1 min-h-0 flex flex-col justify-center sibiha-soft-bg px-6 py-5 overflow-y-auto no-scrollbar">
+        <svg class="pointer-events-none absolute inset-0 w-full h-full opacity-60" viewBox="0 0 400 800" fill="none" preserveAspectRatio="none">
+          <path d="M-40 40 C 80 140, 220 10, 440 110" stroke="#00A99D" stroke-opacity="0.18" stroke-width="1.5"/>
+          <path d="M-40 65 C 90 165, 230 35, 440 135" stroke="#00A99D" stroke-opacity="0.15" stroke-width="1.5"/>
+          <path d="M-40 90 C 100 190, 240 60, 440 160" stroke="#00A99D" stroke-opacity="0.12" stroke-width="1.5"/>
+          <circle cx="335" cy="360" r="135" fill="#00A99D" fill-opacity="0.07"/>
+          <circle cx="290" cy="540" r="175" fill="#00A99D" fill-opacity="0.06"/>
+          <text x="68" y="215" fill="#00A99D" fill-opacity="0.28" font-size="18" font-weight="700">+</text>
+          <text x="315" y="235" fill="#00A99D" fill-opacity="0.28" font-size="20" font-weight="700">+</text>
+        </svg>
+
+        <!-- SVG Cadangan Logo Kota Bekasi -->
+        <div class="hidden">
+          <svg id="fallbackBekasiKopSvg" style="width:54px;height:62px;flex-shrink:0;" viewBox="0 0 120 136" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 12C42 12 52 5 60 3C68 5 78 12 102 12V74C102 98 82 114 60 122C38 114 18 98 18 74V12Z" fill="#16A34A" stroke="#FACC15" stroke-width="5"/>
+            <rect x="20" y="78" width="80" height="34" fill="#0EA5E9"/>
+            <rect x="52" y="24" width="16" height="54" rx="2" fill="#FFFFFF"/>
+            <rect x="44" y="32" width="6" height="46" fill="#F8FAFC"/>
+            <rect x="70" y="32" width="6" height="46" fill="#F8FAFC"/>
+            <path d="M10 112L60 132L110 112L102 122L60 135L18 122L10 112Z" fill="#DC2626"/>
+            <rect x="26" y="114" width="68" height="12" rx="3" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+            <text x="60" y="123" text-anchor="middle" font-size="7.5" font-weight="800" fill="#0F172A">KOTA PATRIOT</text>
+          </svg>
+        </div>
+
+        <div class="relative z-10 flex flex-col items-center text-center">
+          <div id="loginLogoContainer" class="w-16 h-16 mb-2.5 flex items-center justify-center"></div>
+          <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">SIBIHA</h1>
+          <p class="text-xs font-semibold text-kemenkes-tealDark mt-0.5">Sistem Informasi Bayi dan HBIG</p>
+          <p class="text-[11px] text-slate-600 mt-1">UPTD Puskesmas Kaliabang Tengah • Kota Bekasi</p>
+          <div id="loginCloudBadge" class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 border border-emerald-200 text-[10px] font-bold text-emerald-700 shadow-2xs">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span id="loginCloudStatusText">Terhubung Google Sheets</span>
+          </div>
+        </div>
+
+        <!-- Form Login -->
+        <form id="loginFormBox" onsubmit="handleLogin(event)" class="relative z-10 space-y-3 mt-4">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-bold text-slate-700">Username Petugas</label>
+              <button type="button" onclick="fillDemoCredentials()" class="text-[10px] font-bold text-kemenkes-tealDark hover:underline">
+                Isi Akun Demo
+              </button>
+            </div>
+            <input type="text" id="loginUsername" required placeholder="Masukkan username..."
+              class="w-full px-4 py-3 rounded-2xl bg-white/95 border border-slate-200/90 text-sm font-semibold text-slate-800 focus:outline-none focus:border-kemenkes-teal focus:bg-white transition" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi</label>
+            <div class="relative">
+              <input type="password" id="loginPassword" required placeholder="••••••••"
+                class="w-full pl-4 pr-14 py-3 rounded-2xl bg-white/95 border border-slate-200/90 text-sm font-semibold text-slate-800 focus:outline-none focus:border-kemenkes-teal focus:bg-white transition" />
+              <button type="button" onclick="togglePasswordVisibility('loginPassword', 'loginPassToggleIcon')" class="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-[11px] font-bold text-slate-500 hover:text-kemenkes-tealDark transition">
+                <span id="loginPassToggleIcon">Lihat</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-kemenkes-teal hover:bg-kemenkes-tealDark active:scale-[0.98] text-white font-bold text-sm shadow-[0_8px_20px_rgba(0,169,157,0.3)] transition flex items-center justify-center gap-2">
+            <span>Masuk ke Aplikasi</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
+          </button>
+
+          <div class="pt-1 text-center">
+            <button type="button" onclick="toggleAuthMode('register')" class="text-xs font-bold text-kemenkes-tealDark hover:underline transition">
+              Belum punya akun? Daftar Akun
+            </button>
+          </div>
+        </form>
+
+        <!-- Form Daftar Akun Baru -->
+        <form id="registerFormBox" onsubmit="handleRegister(event)" class="hidden relative z-10 space-y-3 mt-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Petugas</label>
+            <input type="text" id="regFullName" required placeholder="Contoh: Ns. Siti Rahmawati"
+              class="w-full px-4 py-2.5 rounded-2xl bg-white/95 border border-slate-200/90 text-sm font-semibold text-slate-800 focus:outline-none focus:border-kemenkes-teal focus:bg-white transition" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Username Baru</label>
+            <input type="text" id="regUsername" required placeholder="Buat username (tanpa spasi)..."
+              oninput="this.value = this.value.replace(/\s+/g, '')"
+              class="w-full px-4 py-2.5 rounded-2xl bg-white/95 border border-slate-200/90 text-sm font-semibold text-slate-800 focus:outline-none focus:border-kemenkes-teal focus:bg-white transition" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi</label>
+            <div class="relative">
+              <input type="password" id="regPassword" minlength="6" required placeholder="Minimal 6 karakter"
+                class="w-full pl-4 pr-14 py-2.5 rounded-2xl bg-white/95 border border-slate-200/90 text-sm font-semibold text-slate-800 focus:outline-none focus:border-kemenkes-teal focus:bg-white transition" />
+              <button type="button" onclick="togglePasswordVisibility('regPassword', 'regPassToggleIcon')" class="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-[11px] font-bold text-slate-500 hover:text-kemenkes-tealDark transition">
+                <span id="regPassToggleIcon">Lihat</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-kemenkes-teal hover:bg-kemenkes-tealDark active:scale-[0.98] text-white font-bold text-sm shadow-[0_8px_20px_rgba(0,169,157,0.3)] transition">
+            Daftar Akun
+          </button>
+
+          <div class="pt-1 text-center">
+            <button type="button" onclick="toggleAuthMode('login')" class="text-xs font-bold text-slate-600 hover:text-kemenkes-tealDark transition">
+              Sudah punya akun? Masuk di sini
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 2. MAIN APP SHELL -->
+      <div id="appShell" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden sibiha-soft-bg">
+
+        <header class="bg-gradient-to-r from-[#0284C7] via-[#0369A1] to-[#00877D] px-4 py-3 flex items-center justify-between shrink-0 z-20 shadow-md">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="logo-glow-box shrink-0">
+              <div id="headerLogoContainer" class="w-8 h-9 rounded-[11px] bg-white flex items-center justify-center p-1"></div>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h2 class="text-sm font-extrabold text-white tracking-tight">SIBIHA</h2>
+                <span id="headerSyncPill" class="px-1.5 py-0.2 rounded bg-emerald-400/25 border border-emerald-200/40 text-[9px] font-extrabold text-emerald-100">AUTO</span>
+              </div>
+              <p id="headerUserName" class="text-[11px] font-extrabold text-amber-200 truncate mt-0.5">UPTD PKM KALIABANG</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="openSyncConfigModal()" class="px-2 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-[10px] font-bold transition" title="Atur URL Google Apps Script & API Key OCR">
+              ⚙️
+            </button>
+            <button onclick="manualFullSync()" id="btnSync" class="px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-[#0369A1] text-[11px] font-bold flex items-center gap-1.5 shadow-sm transition" title="Sinkronisasi Manual dengan Google Sheets">
+              <svg id="syncIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+              <span>Sync</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Banner Ucapan Selamat Datang Setelah Login -->
+        <div id="welcomeGreetingBanner" class="hidden px-4 pt-2.5 pb-1 shrink-0 z-10">
+          <div class="bg-white/95 border border-sky-200/80 rounded-2xl px-3.5 py-2 shadow-xs flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="autoSyncDot" class="w-2 h-2 rounded-full bg-kemenkes-teal shrink-0"></span>
+              <p id="welcomeGreetingText" class="text-[11px] font-bold text-slate-800 truncate">Selamat datang, (Bd MARSELENA)</p>
+            </div>
+            <span id="welcomeUsernameBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-sky-50 text-[#0369A1] shrink-0">@marsel</span>
+          </div>
+        </div>
+
+        <main id="mainScrollArea" class="flex-1 min-h-0 overflow-y-auto no-scrollbar safe-scroll-pad">
+
+          <!-- TAB 1: BERANDA -->
+          <section id="tab-dashboard" class="p-4 space-y-4 animate-fade-in">
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="bg-rose-50/95 rounded-2xl p-3 border border-rose-200/80 shadow-sm">
+                <span class="text-[10px] font-bold text-rose-600 block">Penerima HBIG</span>
+                <div class="flex items-baseline gap-1 mt-1">
+                  <span id="statTotalHbig" class="text-xl font-extrabold text-rose-950">14</span>
+                  <span class="text-[10px] font-bold text-rose-600">Ibu</span>
+                </div>
+              </div>
+
+              <div class="bg-amber-50/95 rounded-2xl p-3 border border-amber-200/85 shadow-sm">
+                <span class="text-[10px] font-bold text-amber-700 block">Bayi 9–18 Bln</span>
+                <div class="flex items-baseline gap-1 mt-1">
+                  <span id="statTotalBayi" class="text-xl font-extrabold text-amber-950">5</span>
+                  <span class="text-[10px] font-bold text-amber-700">Anak</span>
+                </div>
+              </div>
+
+              <div class="bg-emerald-50/95 rounded-2xl p-3 border border-emerald-200/80 shadow-sm">
+                <span class="text-[10px] font-bold text-emerald-700 block">Anti-HBs (+)</span>
+                <div class="flex items-baseline gap-1 mt-1">
+                  <span id="statAntibodi" class="text-xl font-extrabold text-emerald-950">1</span>
+                  <span id="statAntibodiPct" class="text-[10px] font-bold text-emerald-700">(20%)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white/95 rounded-2xl border border-slate-100 shadow-sm p-3.5">
+              <div class="flex items-center justify-between mb-2.5 gap-2">
+                <div class="min-w-0">
+                  <h3 class="text-xs font-extrabold text-slate-800">Jadwal Pemantauan Bayi (9–12 Bln)</h3>
+                  <p class="text-[10px] text-slate-500">Pemeriksaan HBsAg &amp; Anti-HBs</p>
+                </div>
+                <span id="badgeDueCount" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">4 Perlu Follow-up</span>
+              </div>
+              <div id="dashboardReminderList" class="space-y-2"></div>
+            </div>
+          </section>
+
+          <!-- TAB 2: DATA PENERIMA HBIG -->
+          <section id="tab-hbig" class="hidden p-4 space-y-3 animate-fade-in">
+            <div class="relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+              <input type="text" id="searchHbig" oninput="renderHbigList()" placeholder="Cari nama ibu, NIK, RT/RW, atau RS..."
+                class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white/95 border border-slate-200 text-xs font-semibold text-slate-800 shadow-sm focus:outline-none focus:border-kemenkes-teal" />
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pb-0.5">
+              <button onclick="renderHbigList()" class="filter-chip-hbig px-3 py-1.5 rounded-full text-[11px] font-bold bg-kemenkes-teal text-white shrink-0 transition">
+                Semua (14)
+              </button>
+              <button onclick="pullFromGoogleSheets(true)" class="px-3 py-1.5 rounded-full text-[10px] font-bold bg-white border border-slate-200 text-slate-600 hover:border-kemenkes-teal hover:text-kemenkes-tealDark transition">
+                ↻ Refresh dari Sheets
+              </button>
+            </div>
+
+            <div id="hbigCardList" class="space-y-2.5"></div>
+          </section>
+
+          <!-- TAB 3: PEMANTAUAN BAYI 9-18 BULAN -->
+          <section id="tab-bayi" class="hidden p-4 space-y-3 animate-fade-in">
+            <div class="relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+              <input type="text" id="searchBayi" oninput="renderBayiList()" placeholder="Cari nama bayi, nama ibu, atau NIK bayi..."
+                class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white/95 border border-slate-200 text-xs font-semibold text-slate-800 shadow-sm focus:outline-none focus:border-kemenkes-teal" />
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pb-0.5">
+              <button onclick="renderBayiList()" class="filter-chip-bayi px-3 py-1.5 rounded-full text-[11px] font-bold bg-kemenkes-teal text-white shrink-0 transition">
+                Semua Bayi
+              </button>
+              <button onclick="pullFromGoogleSheets(true)" class="px-3 py-1.5 rounded-full text-[10px] font-bold bg-white border border-slate-200 text-slate-600 hover:border-kemenkes-teal hover:text-kemenkes-tealDark transition">
+                ↻ Refresh dari Sheets
+              </button>
+            </div>
+
+            <div id="bayiCardList" class="space-y-2.5"></div>
+          </section>
+
+          <!-- TAB 4: LAPORAN & REKAP -->
+          <section id="tab-audit" class="hidden p-4 space-y-4 animate-fade-in">
+            <div class="bg-white/95 rounded-2xl border border-slate-100 shadow-sm p-4 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-kemenkes-teal text-white font-extrabold text-base flex items-center justify-center shadow-sm shrink-0" id="profileInitials">MD</div>
+                <div class="min-w-0">
+                  <h3 class="text-sm font-extrabold text-slate-900 truncate" id="profileFullName">Marselena Dwi Putri</h3>
+                  <p class="text-[11px] text-slate-500 truncate" id="profileUsernameRole">@marsel • Petugas HBIG</p>
+                </div>
+              </div>
+              <button onclick="handleLogout()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition shrink-0">
+                Keluar
+              </button>
+            </div>
+
+            <div class="bg-gradient-to-r from-kemenkes-tealLight to-kemenkes-limeLight rounded-2xl p-3.5 border border-kemenkes-teal/20 space-y-3">
+              <div>
+                <h4 class="text-xs font-extrabold text-slate-800">Laporan &amp; Rekap Puskesmas</h4>
+                <p class="text-[11px] text-slate-600 mt-0.5">Rekap Monitoring Penerima HBIG &amp; Pemantauan Bayi</p>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="downloadRekapExcel()" class="py-2.5 px-3 rounded-xl bg-kemenkes-teal hover:bg-kemenkes-tealDark text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 transition">
+                  <span>📊</span>
+                  <span>Download Excel</span>
+                </button>
+                <button onclick="openRekapPdfModal()" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 transition">
+                  <span>📄</span>
+                  <span>Download PDF</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Sasaran Target Capaian % -->
+            <div class="bg-white/95 rounded-2xl border border-slate-100 shadow-sm p-4 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-xs font-extrabold text-slate-900">Sasaran Target Capaian (%)</h4>
+                  <p class="text-[10px] text-slate-500">Indikator Program Triple Eliminasi Hepatitis B</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-extrabold shrink-0">Target 100%</span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex flex-col items-center text-center">
+                  <div class="relative w-16 h-16 flex items-center justify-center">
+                    <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                      <circle cx="32" cy="32" r="26" fill="none" stroke="#E2E8F0" stroke-width="6"></circle>
+                      <circle id="targetHbigCircle" cx="32" cy="32" r="26" fill="none" stroke="#00A99D" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="0" class="transition-all duration-500"></circle>
+                    </svg>
+                    <span id="targetHbigPct" class="absolute text-xs font-extrabold text-kemenkes-tealDark">100%</span>
+                  </div>
+                  <span class="text-[10px] font-extrabold text-slate-800 mt-1.5 leading-tight">Cakupan HBIG</span>
+                  <span id="targetHbigDetail" class="text-[9px] text-slate-500 mt-0.5 leading-tight">14/14 Ibu</span>
+                </div>
+
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex flex-col items-center text-center">
+                  <div class="relative w-16 h-16 flex items-center justify-center">
+                    <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                      <circle cx="32" cy="32" r="26" fill="none" stroke="#E2E8F0" stroke-width="6"></circle>
+                      <circle id="targetPemantauanCircle" cx="32" cy="32" r="26" fill="none" stroke="#F59E0B" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="104.55" class="transition-all duration-500"></circle>
+                    </svg>
+                    <span id="targetPemantauanPct" class="absolute text-xs font-extrabold text-amber-600">36%</span>
+                  </div>
+                  <span class="text-[10px] font-extrabold text-slate-800 mt-1.5 leading-tight">Pantau Bayi</span>
+                  <span id="targetPemantauanDetail" class="text-[9px] text-slate-500 mt-0.5 leading-tight">5/14 Bayi</span>
+                </div>
+
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex flex-col items-center text-center">
+                  <div class="relative w-16 h-16 flex items-center justify-center">
+                    <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                      <circle cx="32" cy="32" r="26" fill="none" stroke="#E2E8F0" stroke-width="6"></circle>
+                      <circle id="targetAntibodiCircle" cx="32" cy="32" r="26" fill="none" stroke="#10B981" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="130.69" class="transition-all duration-500"></circle>
+                    </svg>
+                    <span id="targetAntibodiPct" class="absolute text-xs font-extrabold text-emerald-600">20%</span>
+                  </div>
+                  <span class="text-[10px] font-extrabold text-slate-800 mt-1.5 leading-tight">Anti-HBs (+)</span>
+                  <span id="targetAntibodiDetail" class="text-[9px] text-slate-500 mt-0.5 leading-tight">1/5 Bayi</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </main>
+
+        <!-- Floating Action Button -->
+        <button id="fabAddBtn" onclick="handleFabClick()" class="hidden absolute bottom-20 right-4 z-30 px-4 py-3 rounded-2xl bg-kemenkes-teal hover:bg-kemenkes-tealDark active:scale-95 text-white font-bold text-xs shadow-[0_10px_25px_rgba(0,169,157,0.4)] flex items-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+          <span id="fabLabel">Tambah HBIG</span>
+        </button>
+
+        <!-- Bottom Navigation Bar -->
+        <nav class="bg-white border-t border-slate-200/80 px-2 pt-1.5 safe-bottom-nav grid grid-cols-4 shrink-0 z-30 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+          <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn active flex flex-col items-center justify-center py-1 rounded-xl text-kemenkes-teal transition">
+            <div class="nav-pill px-3.5 py-1 rounded-full bg-kemenkes-tealLight transition">
+              <span class="text-base leading-none">🏠</span>
+            </div>
+            <span class="text-[10px] font-bold mt-0.5">Beranda</span>
+          </button>
+
+          <button onclick="switchTab('hbig')" id="nav-hbig" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 hover:text-slate-600 transition">
+            <div class="nav-pill px-3.5 py-1 rounded-full transition">
+              <span class="text-base leading-none">💉</span>
+            </div>
+            <span class="text-[10px] font-semibold mt-0.5">HBIG</span>
+          </button>
+
+          <button onclick="switchTab('bayi')" id="nav-bayi" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 hover:text-slate-600 transition">
+            <div class="nav-pill px-3.5 py-1 rounded-full transition">
+              <span class="text-base leading-none">👶</span>
+            </div>
+            <span class="text-[10px] font-semibold mt-0.5">Bayi</span>
+          </button>
+
+          <button onclick="switchTab('audit')" id="nav-audit" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 hover:text-slate-600 transition">
+            <div class="nav-pill px-3.5 py-1 rounded-full transition">
+              <span class="text-base leading-none">📋</span>
+            </div>
+            <span class="text-[10px] font-semibold mt-0.5">Laporan</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- 3. BOTTOM SHEET MODAL: MENU AKSI CEPAT -->
+      <div id="actionSheetBackdrop" onclick="closeActionSheet()" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[1px] z-40 flex items-end">
+        <div onclick="event.stopPropagation()" class="w-full bg-white rounded-t-3xl p-5 shadow-2xl animate-slide-up">
+          <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4"></div>
+          <div class="mb-3">
+            <span id="actionSheetTag" class="text-[10px] font-extrabold uppercase tracking-wider text-kemenkes-teal bg-kemenkes-tealLight px-2 py-0.5 rounded-md">Penerima HBIG</span>
+            <h4 id="actionSheetTitle" class="text-sm font-extrabold text-slate-900 mt-1">NY. SIFA NURFADILLAH</h4>
+            <p id="actionSheetSubtitle" class="text-xs text-slate-500">NIK: 3175064112941001</p>
+          </div>
+          <div id="actionSheetButtons" class="space-y-2 mt-4"></div>
+          <button onclick="closeActionSheet()" class="w-full mt-3 py-2.5 rounded-2xl bg-slate-100 text-slate-600 text-xs font-bold">
+            Batal
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. BOTTOM SHEET MODAL: DETAIL DATA -->
+      <div id="detailModalBackdrop" onclick="closeDetailModal()" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[1px] z-40 flex items-end">
+        <div onclick="event.stopPropagation()" class="w-full max-h-[88%] bg-white rounded-t-3xl flex flex-col shadow-2xl animate-slide-up">
+          <div class="px-5 pt-3 pb-3 border-b border-slate-100 shrink-0">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3"></div>
+            <div class="flex items-center justify-between">
+              <div>
+                <span id="detailBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-kemenkes-tealLight text-kemenkes-teal">HBIG-32C1E758</span>
+                <h3 id="detailTitle" class="text-base font-extrabold text-slate-900 mt-1">Detail Data</h3>
+              </div>
+              <button onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
+            </div>
+          </div>
+          <div id="detailBody" class="p-5 overflow-y-auto no-scrollbar space-y-3 text-xs"></div>
+          <div id="detailFooter" class="p-4 border-t border-slate-100 bg-slate-50 flex gap-2 shrink-0"></div>
+        </div>
+      </div>
+
+      <!-- 5. BOTTOM SHEET MODAL: FORM TAMBAH / EDIT PENERIMA HBIG -->
+      <div id="hbigFormBackdrop" onclick="closeHbigForm()" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[1px] z-40 flex items-end">
+        <div onclick="event.stopPropagation()" class="w-full max-h-[92%] bg-white rounded-t-3xl flex flex-col shadow-2xl animate-slide-up">
+          <div class="px-5 pt-3 pb-3 border-b border-slate-100 shrink-0">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3"></div>
+            <div class="flex items-center justify-between">
+              <h3 id="hbigFormTitle" class="text-sm font-extrabold text-slate-900">Tambah Penerima HBIG Baru</h3>
+              <button onclick="closeHbigForm()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
+            </div>
+          </div>
+
+          <form id="hbigForm" onsubmit="saveHbigForm(event)" class="p-5 overflow-y-auto no-scrollbar space-y-3.5 text-xs">
+            <input type="hidden" id="hbigEditId" />
+
+            <!-- Fitur OCR Scan KTP (Cloud OCR API + Fallback Lokal + Manual) -->
+            <div class="bg-sky-50/80 p-3 rounded-2xl border border-sky-200/80 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-extrabold text-sky-950 block">OCR Scan KTP (Auto-Fill)</span>
+                  <span class="text-[10px] text-slate-500 block">Isi otomatis via API OCR; tetap bisa diketik/diedit manual</span>
+                </div>
+                <span id="ocrStatusBadge" class="px-2 py-0.5 rounded-full bg-white text-sky-800 border border-sky-200 text-[9px] font-extrabold shrink-0">
+                  Siap Scan
+                </span>
+              </div>
+
+              <input type="file" id="fHbigKtpInput" accept="image/*" capture="environment" onchange="handleKtpOcrSelected(event)" class="hidden" />
+              <div class="flex items-center gap-2">
+                <button type="button" id="btnScanKtp" onclick="triggerPhotoPicker('fHbigKtpInput')" class="flex-1 py-2.5 px-3 rounded-xl bg-sky-700 hover:bg-sky-800 active:scale-[0.99] text-white font-bold text-[11px] shadow-xs flex items-center justify-center gap-1.5 transition">
+                  <span>🪪</span>
+                  <span id="ocrScanBtnLabel">Scan / Upload Foto KTP (OCR)</span>
+                </button>
+                <button type="button" id="btnClearOcr" onclick="clearKtpOcrState()" class="hidden py-2.5 px-3 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 font-bold text-[11px] transition shrink-0">
+                  Reset OCR
+                </button>
+              </div>
+
+              <div id="ocrFeedbackBox" class="hidden p-2.5 rounded-xl bg-white border border-sky-200/80 space-y-1.5">
+                <div class="flex items-center gap-2">
+                  <img id="ocrKtpThumb" src="" alt="Pratinjau Foto KTP" class="w-11 h-8 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-100" />
+                  <div class="min-w-0 flex-1">
+                    <p id="ocrFeedbackTitle" class="text-[11px] font-extrabold text-slate-800 truncate">Memproses KTP...</p>
+                    <p id="ocrFeedbackDesc" class="text-[10px] text-slate-500 leading-snug">Membaca teks NIK, Nama, Alamat, dan RT/RW.</p>
+                  </div>
+                </div>
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="ocrProgressBar" class="h-full bg-kemenkes-teal transition-all duration-300" style="width: 0%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Tgl Periksa Triple Eliminasi</label>
+              <input type="date" id="fHbigTglTriple" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Nama Ibu (Lengkap) *</label>
+              <input type="text" id="fHbigNama" required placeholder="Contoh: NY. SIFA NURFADILLAH"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800 uppercase focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="font-bold text-slate-700">NIK Ibu (16 Digit) *</label>
+                <span id="nikIbuCounter" class="text-[11px] font-extrabold text-amber-600">0/16 digit</span>
+              </div>
+              <input type="text" id="fHbigNik" maxlength="16" inputmode="numeric" oninput="validateNikInput('fHbigNik', 'nikIbuCounter')" required placeholder="Masukkan 16 digit NIK..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold tracking-wider text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">No. HP / WhatsApp</label>
+                <input type="tel" id="fHbigTlp" placeholder="0895..."
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Faskes Bersalin</label>
+                <input type="text" id="fHbigFaskes" list="faskesSuggestions" placeholder="RS THB / RS EMHAKA"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800 uppercase focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
+                <datalist id="faskesSuggestions">
+                  <option value="RS EMHAKA">
+                  <option value="RS THB">
+                  <option value="RS PRIMAYA UTARA">
+                  <option value="RS CITRA HARAPAN">
+                  <option value="BPM WARSIH">
+                </datalist>
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Alamat Domisili</label>
+              <input type="text" id="fHbigAlamat" placeholder="Contoh: KALIABANG TENGAH"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800 uppercase focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">RT</label>
+                <input type="text" id="fHbigRt" placeholder="001" maxlength="3"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">RW</label>
+                <input type="text" id="fHbigRw" placeholder="004" maxlength="3"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="bg-kemenkes-tealLight/50 p-3 rounded-2xl border border-kemenkes-teal/20 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold text-kemenkes-tealDark">Kalkulator HPL Otomatis</span>
+                <span class="text-[10px] text-slate-500">Isi HPHT → TP terhitung (+280 hr)</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">HPHT</label>
+                  <input type="date" id="fHbigHpht" onchange="calculateHPL()" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 font-semibold text-slate-800" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">TP (Taksiran Persalinan)</label>
+                  <input type="date" id="fHbigTp" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 font-semibold text-kemenkes-tealDark" />
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Tgl Bersalin</label>
+                <input type="date" id="fHbigTglBersalin" onchange="syncSuntikDate()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Tgl Suntik HBIG</label>
+                <input type="date" id="fHbigTglSuntik" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Uraian / Keterangan Vaksin</label>
+              <div class="flex flex-wrap gap-1.5 mb-2">
+                <button type="button" onclick="fillHbigUraian('Sudah terima vaksin HBIG. Pemantauan bayi periksa HBsAg + Anti HBS usia 9-12 bulan')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold border border-emerald-200 transition">
+                  + Sudah HBIG Standar
+                </button>
+                <button type="button" onclick="fillHbigUraian('Terima vaksin HBIG CITO. Pemantauan bayi HBsAg + Anti HBS usia 9-12 bulan')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-bold border border-amber-200 transition">
+                  + HBIG CITO
+                </button>
+              </div>
+              <textarea id="fHbigUraian" rows="2" placeholder="Catatan vaksin HBIG..."
+                class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none"></textarea>
+            </div>
+
+            <!-- Fitur Pilih / Ambil Foto Bukti Penerima HBIG -->
+            <div class="space-y-1.5">
+              <label class="block font-bold text-slate-700">Foto Bukti Vaksin / Buku KIA (Opsional)</label>
+              <input type="file" id="fHbigFotoInput" accept="image/*" capture="environment" onchange="handlePhotoSelected(event, 'hbig')" class="hidden" />
+              <button type="button" onclick="triggerPhotoPicker('fHbigFotoInput')" class="w-full py-3 px-4 rounded-2xl border-2 border-dashed border-kemenkes-teal/40 hover:border-kemenkes-teal bg-kemenkes-tealLight/30 hover:bg-kemenkes-tealLight/55 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 transition">
+                <span class="text-base leading-none">📷</span>
+                <span id="hbigFotoBtnLabel">Pilih / Ambil Foto Bukti</span>
+              </button>
+              <div id="hbigFotoPreviewBox" class="hidden p-2.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <img id="hbigFotoPreviewImg" src="" alt="Pratinjau Foto Bukti HBIG" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0 bg-white" />
+                  <div class="min-w-0">
+                    <p id="hbigFotoFileName" class="text-[11px] font-bold text-slate-800 truncate">foto_bukti.jpg</p>
+                    <p class="text-[10px] text-emerald-700 font-semibold">Siap disimpan bersama data</p>
+                  </div>
+                </div>
+                <button type="button" onclick="clearPhotoSelection('hbig')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-bold shrink-0 transition">
+                  Hapus
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-2">
+              <button type="submit" class="w-full py-3 rounded-2xl bg-kemenkes-teal hover:bg-kemenkes-tealDark text-white font-bold text-xs shadow-lg transition">
+                Simpan &amp; Sinkronkan ke Sheets
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- 6. BOTTOM SHEET MODAL: FORM TAMBAH / EDIT PEMANTAUAN BAYI -->
+      <div id="bayiFormBackdrop" onclick="closeBayiForm()" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[1px] z-40 flex items-end">
+        <div onclick="event.stopPropagation()" class="w-full max-h-[92%] bg-white rounded-t-3xl flex flex-col shadow-2xl animate-slide-up">
+          <div class="px-5 pt-3 pb-3 border-b border-slate-100 shrink-0">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3"></div>
+            <div class="flex items-center justify-between">
+              <h3 id="bayiFormTitle" class="text-sm font-extrabold text-slate-900">Tambah Pemantauan Bayi Baru</h3>
+              <button onclick="closeBayiForm()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
+            </div>
+          </div>
+
+          <form id="bayiForm" onsubmit="saveBayiForm(event)" class="p-5 overflow-y-auto no-scrollbar space-y-3.5 text-xs">
+            <input type="hidden" id="bayiEditId" />
+
+            <!-- Pencarian Data Ibu (NIK / Nama Ibu) + OCR Scan KTP -->
+            <div id="bayiIbuLookupBox" class="relative bg-kemenkes-tealLight/55 p-3 rounded-2xl border border-kemenkes-teal/30 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="fBayiCariIbu" class="block text-[11px] font-extrabold text-kemenkes-tealDark">Cari Data Ibu (NIK / Nama Ibu)</label>
+                <input type="file" id="fBayiOcrKtpInput" accept="image/*" capture="environment" onchange="handleBayiKtpOcr(event)" class="hidden" />
+                <button type="button" onclick="triggerBayiKtpOcr()" id="btnBayiOcrKtp" class="px-2.5 py-1 rounded-xl bg-white hover:bg-slate-50 text-kemenkes-tealDark border border-kemenkes-teal/35 text-[10px] font-extrabold flex items-center gap-1 shadow-2xs transition shrink-0">
+                  <span>🪪</span>
+                  <span id="btnBayiOcrKtpLabel">OCR Scan KTP</span>
+                </button>
+              </div>
+
+              <div class="relative">
+                <svg class="w-4 h-4 text-kemenkes-teal left-3 top-1/2 -translate-y-1/2 pointer-events-none" style="position:absolute;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+                <input type="text" id="fBayiCariIbu" oninput="filterBayiIbuLookup()" onfocus="filterBayiIbuLookup()" placeholder="Ketik NIK 16 digit atau nama ibu..."
+                  class="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:border-kemenkes-teal focus:outline-none" />
+              </div>
+
+              <div id="bayiOcrStatusBanner" class="hidden px-2.5 py-1.5 rounded-xl bg-white/95 border border-kemenkes-teal/25 text-[10px] text-slate-700 flex items-center justify-between gap-2">
+                <span id="bayiOcrStatusText" class="font-semibold leading-snug">Siap memindai KTP...</span>
+                <button type="button" onclick="clearBayiOcrStatus()" class="text-[10px] font-extrabold text-slate-400 hover:text-slate-600 shrink-0">✕</button>
+              </div>
+
+              <div id="bayiIbuLookupResults" class="hidden mt-1 max-h-36 overflow-y-auto no-scrollbar rounded-xl bg-white border border-slate-200 shadow-lg divide-y divide-slate-100"></div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Nama Anak / Bayi *</label>
+              <input type="text" id="fBayiNama" required placeholder="Contoh: AN. ALMEERA MAULIDIA"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800 uppercase focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Nama Ibu *</label>
+              <input type="text" id="fBayiIbu" required placeholder="Contoh: NY. SIFA NURFADILLAH"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800 uppercase focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="font-bold text-slate-700">NIK Bayi (16 Digit)</label>
+                <span id="nikBayiCounter" class="text-[11px] font-extrabold text-slate-400">0/16 digit</span>
+              </div>
+              <input type="text" id="fBayiNik" maxlength="16" inputmode="numeric" oninput="validateNikInput('fBayiNik', 'nikBayiCounter')" placeholder="Opsional jika belum terbit KK baru"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold tracking-wider text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="block font-bold text-slate-700 mb-1">Alamat</label>
+                <input type="text" id="fBayiAlamat" placeholder="KALIABANG TENGAH"
+                  class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800 uppercase" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">RT / RW</label>
+                <input type="text" id="fBayiRtRw" placeholder="001/004"
+                  class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Tanggal Lahir Bayi</label>
+                <input type="date" id="fBayiTglLahir" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Tgl Suntik HBIG</label>
+                <input type="date" id="fBayiTglHbig" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800" />
+              </div>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200/80 space-y-2">
+              <span class="text-[11px] font-extrabold text-slate-800 block">1. Hasil Pemeriksaan HBsAg Bayi</span>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Tanggal Periksa</label>
+                  <input type="date" id="fBayiTglHbsag" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 font-semibold text-slate-800" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Hasil HBsAg</label>
+                  <select id="fBayiHasilHbsag" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 font-bold text-slate-800">
+                    <option value="NEGATIF">NEGATIF (Sehat)</option>
+                    <option value="POSITIF">POSITIF (Reaktif)</option>
+                    <option value="BELUM">BELUM PERIKSA</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-kemenkes-tealLight/40 p-3 rounded-2xl border border-kemenkes-teal/20 space-y-2">
+              <span class="text-[11px] font-extrabold text-kemenkes-tealDark block">2. Hasil Pemeriksaan Anti-HBs (Antibodi)</span>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-600 mb-1">Tanggal Periksa</label>
+                  <input type="date" id="fBayiTglAntihbs" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 font-semibold text-slate-800" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-600 mb-1">Hasil Anti-HBs</label>
+                  <select id="fBayiHasilAntihbs" onchange="autoSuggestBayiUraian()" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 font-bold text-slate-800">
+                    <option value="NEGATIF">NEGATIF (Belum Terbentuk)</option>
+                    <option value="POSITIF">POSITIF (Terbentuk)</option>
+                    <option value="BELUM">BELUM PERIKSA</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Kesimpulan / Uraian Pemantauan</label>
+              <div class="flex flex-wrap gap-1.5 mb-2">
+                <button type="button" onclick="document.getElementById('fBayiUraian').value='Antibodi Hepatitis B sudah terbentuk'" class="px-2.5 py-1 rounded-lg bg-kemenkes-tealLight text-kemenkes-tealDark text-[10px] font-bold border border-kemenkes-teal/30">
+                  + Antibodi Terbentuk
+                </button>
+                <button type="button" onclick="document.getElementById('fBayiUraian').value='Antibodi belum terbentuk'" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-[10px] font-bold border border-amber-200">
+                  + Antibodi Belum Terbentuk
+                </button>
+              </div>
+              <textarea id="fBayiUraian" rows="2" placeholder="Kesimpulan hasil lab bayi..."
+                class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none"></textarea>
+            </div>
+
+            <!-- Fitur Pilih / Ambil Foto Bukti Pemantauan Bayi -->
+            <div class="space-y-1.5">
+              <label class="block font-bold text-slate-700">Foto Bukti Hasil Lab / Buku KIA (Opsional)</label>
+              <input type="file" id="fBayiFotoInput" accept="image/*" capture="environment" onchange="handlePhotoSelected(event, 'bayi')" class="hidden" />
+              <button type="button" onclick="triggerPhotoPicker('fBayiFotoInput')" class="w-full py-3 px-4 rounded-2xl border-2 border-dashed border-kemenkes-teal/40 hover:border-kemenkes-teal bg-kemenkes-tealLight/30 hover:bg-kemenkes-tealLight/55 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 transition">
+                <span class="text-base leading-none">📷</span>
+                <span id="bayiFotoBtnLabel">Pilih / Ambil Foto Bukti</span>
+              </button>
+              <div id="bayiFotoPreviewBox" class="hidden p-2.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <img id="bayiFotoPreviewImg" src="" alt="Pratinjau Foto Bukti Bayi" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0 bg-white" />
+                  <div class="min-w-0">
+                    <p id="bayiFotoFileName" class="text-[11px] font-bold text-slate-800 truncate">foto_lab_bayi.jpg</p>
+                    <p class="text-[10px] text-emerald-700 font-semibold">Siap disimpan bersama data</p>
+                  </div>
+                </div>
+                <button type="button" onclick="clearPhotoSelection('bayi')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-bold shrink-0 transition">
+                  Hapus
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-2">
+              <button type="submit" class="w-full py-3 rounded-2xl bg-kemenkes-teal hover:bg-kemenkes-tealDark text-white font-bold text-xs shadow-lg transition">
+                Simpan &amp; Sinkronkan ke Sheets
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- 7. BOTTOM SHEET MODAL: PENGINGAT JADWAL WHATSAPP -->
+      <div id="waModalBackdrop" onclick="closeWhatsAppModal()" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[1px] z-50 flex items-end">
+        <div onclick="event.stopPropagation()" class="w-full max-h-[90%] bg-white rounded-t-3xl flex flex-col shadow-2xl animate-slide-up">
+          <div class="px-5 pt-3 pb-3 border-b border-slate-100 shrink-0">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3"></div>
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Kirim Pengingat WhatsApp</h3>
+                <p id="waModalSubtitle" class="text-[11px] text-slate-500 mt-0.5">Tujuan: Ibu Penerima HBIG</p>
+              </div>
+              <button onclick="closeWhatsAppModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
+            </div>
+          </div>
+          <div class="p-5 overflow-y-auto no-scrollbar space-y-3 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Nomor WhatsApp Ibu</label>
+              <input type="tel" id="waPhoneInput" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
+            </div>
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-[11px] text-emerald-800">
+              Jadwal Pemantauan Lab 9–12 Bln: <strong id="waLabRangeText">-</strong>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Isi Pesan Pengingat</label>
+              <textarea id="waMessageTextarea" rows="6" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none leading-relaxed"></textarea>
+            </div>
+            <button onclick="sendWhatsAppFromModal()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-lg transition flex items-center justify-center gap-2">
+              <span>💬 Buka WhatsApp &amp; Kirim Pesan</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8. BOTTOM SHEET MODAL: PRATINJAU & CETAK PDF BERKOP RESMI -->
+      <div id="pdfModalBackdrop" onclick="closeRekapPdfModal()" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[1px] z-50 flex items-end">
+        <div onclick="event.stopPropagation()" class="w-full max-h-[92%] bg-white rounded-t-3xl flex flex-col shadow-2xl animate-slide-up">
+          <div class="px-5 pt-3 pb-3 border-b border-slate-100 shrink-0">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3"></div>
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Pratinjau Laporan PDF</h3>
+                <p class="text-[11px] text-slate-500">Dokumen Rekap Berkop Resmi UPTD Puskesmas</p>
+              </div>
+              <button onclick="closeRekapPdfModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
+            </div>
+          </div>
+          <div id="pdfPreviewContent" class="p-4 overflow-y-auto no-scrollbar bg-slate-100/80 text-xs"></div>
+          <div class="p-4 border-t border-slate-100 bg-white flex gap-2 shrink-0">
+            <button onclick="closeRekapPdfModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Tutup</button>
+            <button onclick="printRekapPdf()" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm">🖨️ Cetak / Simpan PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 9. BOTTOM SHEET MODAL: PENGATURAN APPS SCRIPT & OCR API KEY -->
+      <div id="syncConfigBackdrop" onclick="closeSyncConfigModal()" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[1px] z-50 flex items-end">
+        <div onclick="event.stopPropagation()" class="w-full bg-white rounded-t-3xl p-5 shadow-2xl animate-slide-up space-y-3 text-xs">
+          <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-1"></div>
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900">Pengaturan Sheets &amp; OCR API</h3>
+            <button onclick="closeSyncConfigModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">URL Web App Google Apps Script</label>
+            <input type="url" id="syncEndpointInput" placeholder="https://script.google.com/macros/s/.../exec"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">API Key OCR (OCR.space)</label>
+            <input type="text" id="ocrApiKeyInput" placeholder="Masukkan API Key OCR..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-[11px] font-semibold text-slate-800 focus:border-kemenkes-teal focus:bg-white focus:outline-none" />
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <button type="button" onclick="resetDefaultIntegrationConfig()" class="text-[11px] font-bold text-amber-700 hover:underline">
+              Reset Default URL &amp; Key
+            </button>
+            <div class="flex gap-2">
+              <button type="button" onclick="closeSyncConfigModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold">Batal</button>
+              <button type="button" onclick="saveSyncEndpoint()" class="px-4 py-2.5 rounded-xl bg-kemenkes-teal text-white font-bold">Simpan</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 10. MODAL KONFIRMASI HAPUS DATA -->
+      <div id="confirmDeleteBackdrop" onclick="closeConfirmDelete()" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[1px] z-50 flex items-center justify-center p-5">
+        <div onclick="event.stopPropagation()" class="w-full max-w-xs bg-white rounded-3xl p-5 shadow-2xl animate-fade-in space-y-3 text-center">
+          <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 font-extrabold text-lg flex items-center justify-center mx-auto">!</div>
+          <h4 class="text-sm font-extrabold text-slate-900">Hapus Data Ini?</h4>
+          <p id="confirmDeleteLabel" class="text-xs text-slate-500 leading-relaxed">Data yang dihapus tidak dapat dikembalikan.</p>
+          <div class="flex gap-2 pt-1">
+            <button onclick="closeConfirmDelete()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Batal</button>
+            <button id="confirmDeleteActionBtn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs">Hapus</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI DEFAULT APPS SCRIPT & OCR API KEY
+    // =========================================================================
+    const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygE2x4IGWkmpaN4UgMHYsriK4Gx1XyfoRh09dnZIY2KvPye-EEsfYfoHnTK9aR6Hft/exec';
+    const DEFAULT_OCR_API_KEY = '8d52ff7f2779470dad1315a2cab4c7a00b449a2ea4454ec3be9eb13dc9be368c';
+
+    let syncEndpointUrl = localStorage.getItem('sibiha_sync_url') || DEFAULT_APPS_SCRIPT_URL;
+    let ocrApiKey = localStorage.getItem('sibiha_ocr_api_key') || DEFAULT_OCR_API_KEY;
+    let isSyncingNow = false;
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderSafeLogo(containerId, imgSrc, widthPx, heightPx) {
+      const container = document.getElementById(containerId);
+      const fallbackSvg = document.getElementById('fallbackBekasiKopSvg');
+      if (!container) return;
+
+      const svgClone = fallbackSvg ? fallbackSvg.cloneNode(true) : null;
+      if (svgClone) {
+        svgClone.removeAttribute('id');
+        svgClone.style.width = `${widthPx}px`;
+        svgClone.style.height = `${heightPx}px`;
+      }
+
+      const img = document.createElement('img');
+      img.src = imgSrc;
+      img.alt = 'Logo Kota Bekasi';
+      img.style.width = `${widthPx}px`;
+      img.style.height = `${heightPx}px`;
+      img.className = 'object-contain';
+      img.onerror = function () {
+        if (svgClone) {
+          container.innerHTML = '';
+          container.appendChild(svgClone);
+        }
+      };
+
+      container.innerHTML = '';
+      container.appendChild(img);
+    }
+
+    const INITIAL_USERS_DATA = [
+      { id: 'USR-01', username: 'marsel', password: '123', fullName: 'Marselena Dwi Putri', role: 'Petugas HBIG' },
+      { id: 'USR-02', username: 'tesar', password: '123', fullName: 'Tesar Petugas', role: 'Petugas Puskesmas' }
+    ];
+
+    const INITIAL_HBIG_DATA = [
+      { id: 'HBIG-32C1E758', tglInput: '2025-06-10', nama: 'NY. SIFA NURFADILLAH', nik: '3175064112941001', tlp: '0895417035853', alamat: 'KALIABANG TENGAH', rt: '001', rw: '004', hpht: '2025-01-15', tp: '2025-10-22', tglTriple: '2025-06-10', faskes: 'RS THB', tglBersalin: '2025-09-04', tglSuntik: '2025-09-04', uraian: 'Sudah terima vaksin HBIG . Pemantauan bayi periksa HBsAg + Anti HBS usia 9-12 bulan', fotoNama: '', fotoData: '' },
+      { id: 'HBIG-926A0AA1', tglInput: '2025-06-30', nama: 'NY. NOVICA RATNASARI', nik: '3275035111940036', tlp: '081290203169', alamat: 'GG. SIMBANG II KALIABANG TENGAH', rt: '003', rw: '004', hpht: '2025-05-18', tp: '2026-02-25', tglTriple: '2025-06-30', faskes: 'RS PRIMAYA UTARA', tglBersalin: '2026-02-09', tglSuntik: '2026-02-09', uraian: 'Sudah terima vaksin HBIG. Pemantauan HBsAg + Anti HBS bayi usia 9-12 bulan', fotoNama: '', fotoData: '' },
+      { id: 'HBIG-27077F54', tglInput: '2025-09-13', nama: 'NY. DINA HANIFAH', nik: '3275036212950025', tlp: '082299876723', alamat: 'KALIABANG TENGAH', rt: '009', rw: '003', hpht: '', tp: '', tglTriple: '2025-09-13', faskes: 'RS EMHAKA', tglBersalin: '2025-09-13', tglSuntik: '2025-09-13', uraian: 'Sudah terima vaksin HBIG. Pemantauan HBsAg + Anti HBS bayi usia 9-12 bulan', fotoNama: '', fotoData: '' },
+      { id: 'HBIG-842742A2', tglInput: '2025-09-24', nama: 'NY. DIAH PUTRI LESTARI', nik: '3275034604950023', tlp: '085819544948', alamat: 'PONDOK UNGU PERMAI BLOK GG 7 NO 11', rt: '006', rw: '023', hpht: '2025-05-25', tp: '2026-03-04', tglTriple: '2025-09-24', faskes: 'RS CITRA HARAPAN', tglBersalin: '2026-02-25', tglSuntik: '2026-02-25', uraian: 'Sudah terima vaksin HBIG. Pemantauan HBsAg + Anti HBS bayi usia 9-12 bulan', fotoNama: '', fotoData: '' },
+      { id: 'HBIG-EA0C983D', tglInput: '2025-10-06', nama: 'NY. AMELIA SARASWATI', nik: '3275036611960015', tlp: '089514527853', alamat: 'KA. ROROTAN RT001/RW006', rt: '001', rw: '006', hpht: '', tp: '', tglTriple: '2025-10-06', faskes: 'RS PRIMAYA UTARA', tglBersalin: '2026-05-18', tglSuntik: '2026-05-18', uraian: 'Sudah terima vaksin HBIG. Pemantauan HBsAg + Anti HBS bayi usia 9-12 bulan', fotoNama: '', fotoData: '' },
+      { id: 'HBIG-6C08A221', tglInput: '2025-10-13', nama: 'NY. EKA WAHYUNINGTYAS', nik: '1611044211920003', tlp: '085775310004', alamat: 'ALINDA 2 RT009/RW027', rt: '009', rw: '027', hpht: '', tp: '', tglTriple: '2025-10-13', faskes: 'RS CITRA HARAPAN', tglBersalin: '2025-10-30', tglSuntik: '2025-10-30', uraian: 'Sudah terima vaksin HBIG. Pemantauan HBsAg + Anti HBS bayi usia 9-12 bulan', fotoNama: '', fotoData: '' },
+      { id: 'HBIG-3CBCE98A', tglInput: '2025-11-03', nama: 'NY. UNI PRATIWI', nik: '3171037006860007', tlp: '085289579214', alamat: 'KALIABANG TENGAH', rt: '004', rw: '005', hpht: '', tp: '', tglTriple: '2025-11-03', faskes: 'RS EMHAKA', tglBersalin: '2026-01-10', tglSuntik: '2026-01-10', uraian: 'Sudah Terima Vaksin HBIG. Pemantau HBsAg + Anti HBS bayi usia 9-12 bulan', fotoNama: '', fotoData: '' },
+      { id: 'HBIG-BC5B328E', tglInput: '2026-01-26', nama: 'NY. NURUL EKA PRATIWI', nik: '3275036804990024', tlp: '089630220676', alamat: 'KALIABANG TENGAH', rt: '003', rw: '010', hpht: '2025-06-13', tp: '2026-03-20', tglTriple: '2026-01-26', faskes: 'RS EMHAKA', tglBersalin: '2026-02-16', tglSuntik: '2026-02-16', uraian: 'Sudah terima vaksin HBIG. Pemantauan bayi HBsAg + Anti HBS usia 9-12 bulan', fotoNama: '', fotoData: '' },
+      { id: 'HBIG-26F4F88B', tglInput: '2026-02-24', nama: 'NY. FETI ARYANTI', nik: '3326184304890002', tlp: '-', alamat: 'KALIABANG TENGAH', rt: '003', rw: '003', hpht: '', tp: '', tglTriple: '2026-02-24', faskes: '-', tglBersalin: '2026-02-24', tglSuntik: '2026-02-24', uraian: 'Pasien terima vaksin HBIG CITO. Pemantauan bayi HBsAg+Anti HBS usia 9-12 bulan', fotoNama: '', fotoData: '' },
+      { id: 'HBIG-184A9EE5', tglInput: '2026-05-06', nama: 'NY. FIKA NURFIQRIYAH', nik: '3275036811040008', tlp: '0895391716772', alamat: 'KALIABANG TENGAH', rt: '003', rw: '002', hpht: '2025-10-10', tp: '2026-07-17', tglTriple: '2026-05-06', faskes: 'RS THB', tglBersalin: '2026-07-13', tglSuntik: '2026-07-13', uraian: 'Sudah terima vaksin HBIG. Pemantauan bayi HBsAg + Anti HBS Tgl. 13 April - 13 Juli 2027', fotoNama: '', fotoData: '' },
+      { id: 'HBIG-33385F55', tglInput: '2026-06-23', nama: 'NY. RIZKA NURJANAH', nik: '3275036509940015', tlp: '0895602280426', alamat: 'KALIABANG TENGAH', rt: '004', rw: '004', hpht: '2025-12-18', tp: '2026-09-25', tglTriple: '2026-06-23', faskes: 'BPM WARSIH', tglBersalin: '2026-09-01', tglSuntik: '2026-09-01', uraian: 'Sudah terima vaksin HBIG. Pemantauan bayi HBsAg + Anti HBS bulan 1 juni - 1 september 2027', fotoNama: '', fotoData: '' },
+      { id: 'HBIG-0A6F8FF6', tglInput: '2026-07-13', nama: 'NY. RUSWANTI', nik: '3313145403840004', tlp: '-', alamat: 'KALIABANG TENGAH', rt: '006', rw: '023', hpht: '', tp: '', tglTriple: '2026-07-13', faskes: 'RS EMHAKA', tglBersalin: '2026-10-27', tglSuntik: '2026-10-27', uraian: 'Terima vaksin HBIG. Pemantauan bayi HBsAg + Anti HBS tgl. 27 juli - 27 oktober 2027', fotoNama: '', fotoData: '' },
+      { id: 'HBIG-A9604EF4', tglInput: '2026-11-11', nama: 'NY. LIA MUSLIHA', nik: '3275035708940021', tlp: '0895622813249', alamat: 'KALIABANG TENGAH', rt: '003', rw: '003', hpht: '2026-01-27', tp: '2026-11-13', tglTriple: '2026-11-11', faskes: 'RS THB', tglBersalin: '2026-11-12', tglSuntik: '2026-11-12', uraian: 'Terima vaksin HBIG CITO. tgl 28/07/2026 negatif menjelang persalinan periksa 11/11/2026 hasil positif. Pemantauan Tgl. 12 Agustus - 12 November 2027', fotoNama: '', fotoData: '' },
+      { id: 'HBIG-FC39C805', tglInput: '2026-12-01', nama: 'Tesar', nik: '1234567898989998', tlp: '085880841830', alamat: 'Jl gugus depan A no 103', rt: '001', rw: '004', hpht: '2026-12-01', tp: '2027-09-08', tglTriple: '2026-12-02', faskes: 'RS Juwita', tglBersalin: '2026-12-10', tglSuntik: '2026-12-31', uraian: 'Sudah terima vaksin HBIG. Pemantauan bayi HBsAg + Anti HBS usia 9-12 bulan', fotoNama: '', fotoData: '' }
+    ];
+
+    const INITIAL_BAYI_DATA = [
+      { id: 'BAYI-325690F5', namaBayi: 'AN. ALMEERA MAULIDIA', namaIbu: 'NY. SIFA NURFADILLAH', nikBayi: '3275034409250005', alamat: 'KALIABANG TENGAH', rtRw: '001/004', tglLahir: '2025-09-04', tglHbig: '2025-09-04', tglHbsag: '2026-06-04', hasilHbsag: 'NEGATIF', tglAntihbs: '2026-10-01', hasilAntihbs: 'NEGATIF', uraian: 'Antibodi belum terbentuk', fotoNama: '', fotoData: '' },
+      { id: 'BAYI-0C3C5E5F', namaBayi: 'AN. RADITYA ATHARRAZKA RAMADHAN', namaIbu: 'NY. NOVICA RATNASARI', nikBayi: '3275030902260005', alamat: 'GG. SIMBANG II KALIABANG TENGAH', rtRw: '003/004', tglLahir: '2026-02-09', tglHbig: '2026-02-09', tglHbsag: '2026-11-21', hasilHbsag: 'NEGATIF', tglAntihbs: '2026-11-21', hasilAntihbs: 'NEGATIF', uraian: 'Antibodi belum terbentuk', fotoNama: '', fotoData: '' },
+      { id: 'BAYI-857EF359', namaBayi: 'AN. RAFANZA HANIF MAULANA', namaIbu: 'NY. DINA HANIFAH', nikBayi: '3275036212950025', alamat: 'KALIABANG TENGAH', rtRw: '009/003', tglLahir: '2025-09-13', tglHbig: '2025-09-13', tglHbsag: '2026-08-20', hasilHbsag: 'NEGATIF', tglAntihbs: '2026-10-09', hasilAntihbs: 'POSITIF', uraian: 'Antibodi Hepatitis b sudah terbentuk', fotoNama: '', fotoData: '' },
+      { id: 'BAYI-D1104216', namaBayi: 'AN. MUHAMMAD KAIVAN ZAIN HAIDAR', namaIbu: 'NY. UNI PRATIWI', nikBayi: '-', alamat: 'KALIABANG TENGAH', rtRw: '004/005', tglLahir: '2026-01-10', tglHbig: '2026-01-10', tglHbsag: '2026-10-19', hasilHbsag: 'NEGATIF', tglAntihbs: '2026-10-19', hasilAntihbs: 'NEGATIF', uraian: 'Antibodi belum terbentuk', fotoNama: '', fotoData: '' },
+      { id: 'BAYI-9A457E1A', namaBayi: 'AN. SERAZ ALGIO SANTOSO', namaIbu: 'NY. EKA WAHYUNINGTYAS', nikBayi: '3275032101160123', alamat: 'ALINDA 2 RT009/RW027', rtRw: '009/027', tglLahir: '2025-10-30', tglHbig: '2025-10-30', tglHbsag: '2026-08-03', hasilHbsag: 'NEGATIF', tglAntihbs: '2026-09-26', hasilAntihbs: 'NEGATIF', uraian: 'Antibodi belum terbentuk', fotoNama: '', fotoData: '' }
+    ];
+
+    function loadJsonStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : [...fallback];
+      } catch (e) {
+        return [...fallback];
+      }
+    }
+
+    let usersList = loadJsonStorage('sibiha_users', INITIAL_USERS_DATA);
+    let hbigList = loadJsonStorage('sibiha_hbig', INITIAL_HBIG_DATA);
+    let bayiList = loadJsonStorage('sibiha_bayi', INITIAL_BAYI_DATA);
+
+    const formPhotoState = {
+      hbig: { nama: '', data: '' },
+      bayi: { nama: '', data: '' }
+    };
+
+    let ktpOcrState = {
+      scanning: false,
+      fileName: '',
+      previewData: '',
+      rawText: ''
+    };
+
+    let currentUser = null;
+    let currentTab = 'dashboard';
+    let pendingDeleteCallback = null;
+
+    function persistUsers() {
+      try { localStorage.setItem('sibiha_users', JSON.stringify(usersList)); } catch (e) {}
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem('sibiha_hbig', JSON.stringify(hbigList));
+        localStorage.setItem('sibiha_bayi', JSON.stringify(bayiList));
+      } catch (e) {
+        showToast('Penyimpanan lokal penuh, foto terlalu besar.', '⚠️');
+      }
+    }
+
+    // =========================================================================
+    // SINKRONISASI OTOMATIS & MANUAL DENGAN GOOGLE APPS SCRIPT / SHEETS
+    // =========================================================================
+    function updateSyncVisualIndicator(state, customText = '') {
+      const icon = document.getElementById('syncIcon');
+      const pill = document.getElementById('headerSyncPill');
+      const loginText = document.getElementById('loginCloudStatusText');
+
+      if (state === 'syncing') {
+        if (icon) icon.classList.add('animate-spin');
+        if (pill) {
+          pill.textContent = 'SYNC...';
+          pill.className = 'px-1.5 py-0.2 rounded bg-amber-400/30 border border-amber-200/50 text-[9px] font-extrabold text-amber-100';
+        }
+        if (loginText) loginText.textContent = customText || 'Menyinkronkan Google Sheets...';
+      } else if (state === 'success') {
+        if (icon) icon.classList.remove('animate-spin');
+        if (pill) {
+          pill.textContent = 'SHEETS OK';
+          pill.className = 'px-1.5 py-0.2 rounded bg-emerald-400/25 border border-emerald-200/40 text-[9px] font-extrabold text-emerald-100';
+        }
+        if (loginText) loginText.textContent = customText || 'Terhubung Google Sheets';
+      } else if (state === 'offline') {
+        if (icon) icon.classList.remove('animate-spin');
+        if (pill) {
+          pill.textContent = 'LOKAL';
+          pill.className = 'px-1.5 py-0.2 rounded bg-rose-400/30 border border-rose-200/40 text-[9px] font-extrabold text-rose-100';
+        }
+        if (loginText) loginText.textContent = customText || 'Mode Offline (Cache Lokal)';
+      }
+    }
+
+    /**
+     * Mengirim seluruh data (Users, HBIG, Bayi) ke Google Sheets secara otomatis setiap kali data berubah
+     */
+    async function pushToGoogleSheets(showNotification = false) {
+      if (!syncEndpointUrl) {
+        updateSyncVisualIndicator('offline');
+        return false;
+      }
+
+      isSyncingNow = true;
+      updateSyncVisualIndicator('syncing');
+
+      try {
+        await fetch(syncEndpointUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            users: usersList,
+            hbig: hbigList,
+            bayi: bayiList,
+            syncedAt: new Date().toISOString()
+          })
+        });
+
+        updateSyncVisualIndicator('success');
+        if (showNotification) {
+          showToast('Data berhasil disinkronkan ke Google Sheets!', '☁️');
+        }
+        return true;
+      } catch (err) {
+        updateSyncVisualIndicator('offline');
+        if (showNotification) {
+          showToast('Gagal kirim ke Sheets, data aman tersimpan lokal.', '⚠️');
+        }
+        return false;
+      } finally {
+        isSyncingNow = false;
+      }
+    }
+
+    /**
+     * Menarik data terbaru dari Google Sheets (otomatis saat aplikasi dibuka / tombol Sync)
+     */
+    async function pullFromGoogleSheets(showNotification = false) {
+      if (!syncEndpointUrl) {
+        updateSyncVisualIndicator('offline');
+        return false;
+      }
+
+      isSyncingNow = true;
+      updateSyncVisualIndicator('syncing', 'Memuat data dari Google Sheets...');
+
+      try {
+        const sep = syncEndpointUrl.includes('?') ? '&' : '?';
+        const response = await fetch(`${syncEndpointUrl}${sep}_t=${Date.now()}`, {
+          method: 'GET',
+          redirect: 'follow'
+        });
+
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+
+        if (data && data.status === 'success') {
+          let updatedSomething = false;
+
+          if (Array.isArray(data.users) && data.users.length > 0) {
+            usersList = data.users;
+            persistUsers();
+            updatedSomething = true;
+          }
+          if (Array.isArray(data.hbig) && data.hbig.length > 0) {
+            hbigList = data.hbig;
+            updatedSomething = true;
+          }
+          if (Array.isArray(data.bayi) && data.bayi.length > 0) {
+            bayiList = data.bayi;
+            updatedSomething = true;
+          }
+
+          // Jika Sheets masih kosong saat pertama kali dibuat, kirim data awal ke Sheets
+          if (Array.isArray(data.hbig) && data.hbig.length === 0 && hbigList.length > 0) {
+            await pushToGoogleSheets(false);
+          } else if (updatedSomething) {
+            persistState();
+            refreshAllViews();
+          }
+
+          updateSyncVisualIndicator('success', 'Data Google Sheets Terbaru');
+          if (showNotification) {
+            showToast('Data terbaru berhasil dimuat dari Google Sheets!', '☁️');
+          }
+          return true;
+        } else {
+          throw new Error(data?.message || 'Respons tidak valid');
+        }
+      } catch (err) {
+        updateSyncVisualIndicator('offline', 'Mode Offline / Gunakan Data Lokal');
+        if (showNotification) {
+          showToast('Tidak dapat menarik data dari Sheets (cek koneksi/URL).', '⚠️');
+        }
+        return false;
+      } finally {
+        isSyncingNow = false;
+      }
+    }
+
+    /**
+     * Tombol Sync Manual di Header: menarik data terbaru lalu memastikan data sinkron
+     */
+    async function manualFullSync() {
+      if (isSyncingNow) return;
+      const pulled = await pullFromGoogleSheets(false);
+      if (pulled) {
+        showToast('Sinkronisasi 2-arah Google Sheets berhasil!', '☁️');
+      } else {
+        await pushToGoogleSheets(true);
+      }
+    }
+
+    function fillDemoCredentials() {
+      document.getElementById('loginUsername').value = 'marsel';
+      document.getElementById('loginPassword').value = '123';
+      showToast('Akun demo (@marsel) terisi otomatis.', '🔑');
+    }
+
+    function togglePasswordVisibility(inputId, labelId) {
+      const input = document.getElementById(inputId);
+      const label = document.getElementById(labelId);
+      if (!input) return;
+      const isPassword = input.type === 'password';
+      input.type = isPassword ? 'text' : 'password';
+      if (label) label.textContent = isPassword ? 'Sembunyi' : 'Lihat';
+    }
+
+    const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    function formatShortDate(dateStr) {
+      if (!dateStr || dateStr === '-') return '-';
+      const parts = String(dateStr).split('-');
+      if (parts.length !== 3) return String(dateStr);
+      const y = parts[0];
+      const m = parseInt(parts[1], 10) - 1;
+      const d = parts[2].padStart(2, '0');
+      if (m < 0 || m > 11) return String(dateStr);
+      return `${d} ${BULAN_ID[m]} ${y}`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg, icon = '✓') {
+      const banner = document.getElementById('toastBanner');
+      if (!banner) return;
+      document.getElementById('toastText').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 2800);
+    }
+
+    function toggleFrameMode() {
+      const frame = document.getElementById('phoneFrame');
+      const btn = document.getElementById('btnFrameToggle');
+      if (!frame || !btn) return;
+      frame.classList.toggle('fullscreen-mode');
+      btn.textContent = frame.classList.contains('fullscreen-mode') ? 'Mode Bingkai HP' : 'Perluas Layar';
+    }
+
+    function setStatusBarTheme(isLoggedIn) {
+      const bar = document.getElementById('androidStatusBar');
+      const wifi = document.getElementById('androidWifiIcon');
+      const batFrame = document.getElementById('androidBatteryFrame');
+      const batFill = document.getElementById('androidBatteryFill');
+      if (!bar) return;
+
+      if (isLoggedIn) {
+        bar.className = 'phone-notch hidden sm:flex items-center justify-between px-6 pt-2.5 pb-1.5 bg-gradient-to-r from-[#0284C7] via-[#0369A1] to-[#00877D] text-[11px] font-bold text-white select-none shrink-0 z-30 transition-colors';
+        if (wifi) wifi.setAttribute('class', 'w-3.5 h-3.5 text-white');
+        if (batFrame) batFrame.className = 'w-4 h-2.5 border border-white/80 rounded-[3px] p-[1px] flex items-center';
+        if (batFill) batFill.className = 'w-full h-full bg-white rounded-[1px]';
+      } else {
+        bar.className = 'phone-notch hidden sm:flex items-center justify-between px-6 pt-2.5 pb-1.5 bg-[#E8F6F4] text-[11px] font-bold text-slate-700 select-none shrink-0 z-30 transition-colors';
+        if (wifi) wifi.setAttribute('class', 'w-3.5 h-3.5 text-slate-700');
+        if (batFrame) batFrame.className = 'w-4 h-2.5 border border-slate-700 rounded-[3px] p-[1px] flex items-center';
+        if (batFill) batFill.className = 'w-full h-full bg-kemenkes-teal rounded-[1px]';
+      }
+    }
+
+    function toggleAuthMode(mode) {
+      const loginBox = document.getElementById('loginFormBox');
+      const registerBox = document.getElementById('registerFormBox');
+      if (mode === 'register') {
+        loginBox.classList.add('hidden');
+        registerBox.classList.remove('hidden');
+      } else {
+        registerBox.classList.add('hidden');
+        loginBox.classList.remove('hidden');
+      }
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      try {
+        const fullName = (document.getElementById('regFullName')?.value || '').trim();
+        const username = (document.getElementById('regUsername')?.value || '').trim().replace(/\s+/g, '').toLowerCase();
+        const password = document.getElementById('regPassword')?.value || '';
+
+        if (!fullName || !username || !password) {
+          showToast('Lengkapi semua kolom pendaftaran!', '⚠️');
+          return;
+        }
+        if (!/^[a-z0-9._-]{3,24}$/.test(username)) {
+          showToast('Username 3–24 karakter (huruf, angka, titik, garis bawah/strip).', '⚠️');
+          return;
+        }
+        if (password.length < 6) {
+          showToast('Kata sandi minimal 6 karakter!', '⚠️');
+          return;
+        }
+        if (usersList.some(u => String(u.username || '').toLowerCase() === username)) {
+          showToast('Username sudah terdaftar, gunakan username lain!', '⚠️');
+          return;
+        }
+
+        const newUser = {
+          id: `USR-${Math.floor(1000 + Math.random() * 9000)}`,
+          username,
+          password,
+          fullName,
+          role: 'Petugas Puskesmas'
+        };
+        usersList.push(newUser);
+        persistUsers();
+        pushToGoogleSheets(false);
+
+        document.getElementById('registerFormBox').reset();
+        toggleAuthMode('login');
+        document.getElementById('loginUsername').value = username;
+        document.getElementById('loginPassword').focus();
+
+        showToast(`Akun @${username} berhasil dibuat & disinkronkan!`, '✓');
+      } catch (err) {
+        showToast('Terjadi kesalahan saat mendaftarkan akun.', '⚠️');
+      }
+    }
+
+    function formatGreetingLabel(user) {
+      if (!user) return '(Bd PETUGAS)';
+      const uname = String(user.username || '').trim().toUpperCase();
+      const firstWord = String(user.fullName || user.username || 'PETUGAS').trim().split(/\s+/)[0].toUpperCase();
+      if (uname === 'MARSEL' || firstWord.startsWith('MARSELEN')) {
+        return '(Bd MARSELENA)';
+      }
+      return `(Bd ${firstWord})`;
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const uname = document.getElementById('loginUsername').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPassword').value;
+      const found = usersList.find(u => u.username.toLowerCase() === uname);
+      if (!found || (found.password && found.password !== pass)) {
+        showToast('Username atau kata sandi tidak sesuai!', '⚠️');
+        return;
+      }
+      currentUser = found;
+      const greetLabel = formatGreetingLabel(found);
+      document.getElementById('headerUserName').textContent = 'UPTD PKM KALIABANG';
+      document.getElementById('profileFullName').textContent = found.fullName;
+      document.getElementById('profileUsernameRole').textContent = `@${found.username} • ${found.role}`;
+      document.getElementById('profileInitials').textContent = found.fullName.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+
+      const greetBanner = document.getElementById('welcomeGreetingBanner');
+      document.getElementById('welcomeGreetingText').textContent = `Selamat datang, ${greetLabel}`;
+      document.getElementById('welcomeUsernameBadge').textContent = `@${found.username}`;
+      greetBanner.classList.remove('hidden');
+
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      setStatusBarTheme(true);
+
+      refreshAllViews();
+      switchTab('dashboard');
+      showToast(`Selamat datang, ${greetLabel}!`, '👋');
+
+      // Otomatis tarik pembaruan terbaru dari Google Sheets saat masuk
+      pullFromGoogleSheets(false);
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      document.getElementById('welcomeGreetingBanner').classList.add('hidden');
+      document.getElementById('loginUsername').value = '';
+      document.getElementById('loginPassword').value = '';
+      toggleAuthMode('login');
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      setStatusBarTheme(false);
+    }
+
+    function openSyncConfigModal() {
+      document.getElementById('syncEndpointInput').value = syncEndpointUrl;
+      document.getElementById('ocrApiKeyInput').value = ocrApiKey;
+      document.getElementById('syncConfigBackdrop').classList.remove('hidden');
+    }
+
+    function closeSyncConfigModal() {
+      document.getElementById('syncConfigBackdrop').classList.add('hidden');
+    }
+
+    function saveSyncEndpoint() {
+      const urlVal = document.getElementById('syncEndpointInput').value.trim();
+      const keyVal = document.getElementById('ocrApiKeyInput').value.trim();
+      syncEndpointUrl = urlVal;
+      ocrApiKey = keyVal || DEFAULT_OCR_API_KEY;
+      try {
+        localStorage.setItem('sibiha_sync_url', syncEndpointUrl);
+        localStorage.setItem('sibiha_ocr_api_key', ocrApiKey);
+      } catch (e) {}
+      closeSyncConfigModal();
+      if (syncEndpointUrl) {
+        pullFromGoogleSheets(true);
+      } else {
+        updateSyncVisualIndicator('offline');
+        showToast('Mode sinkronisasi lokal aktif.', '⚙️');
+      }
+    }
+
+    function resetDefaultIntegrationConfig() {
+      syncEndpointUrl = DEFAULT_APPS_SCRIPT_URL;
+      ocrApiKey = DEFAULT_OCR_API_KEY;
+      document.getElementById('syncEndpointInput').value = syncEndpointUrl;
+      document.getElementById('ocrApiKeyInput').value = ocrApiKey;
+      try {
+        localStorage.setItem('sibiha_sync_url', syncEndpointUrl);
+        localStorage.setItem('sibiha_ocr_api_key', ocrApiKey);
+      } catch (e) {}
+      showToast('URL Apps Script & API Key OCR dikembalikan ke default.', '✓');
+    }
+
+    function triggerPhotoPicker(inputId) {
+      const input = document.getElementById(inputId);
+      if (input) input.click();
+    }
+
+    function handlePhotoSelected(event, scope) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        showToast('Pilih file gambar (JPG, PNG, WEBP) yang valid.', '⚠️');
+        event.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const resultData = e.target?.result || '';
+        setPhotoState(scope, file.name, resultData);
+        showToast(`Foto "${file.name}" berhasil dipilih.`, '📷');
+      };
+      reader.onerror = function () {
+        showToast('Gagal membaca file foto.', '⚠️');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setPhotoState(scope, fileName, dataUrl) {
+      if (!formPhotoState[scope]) return;
+      formPhotoState[scope].nama = fileName || '';
+      formPhotoState[scope].data = dataUrl || '';
+
+      const previewBox = document.getElementById(`${scope}FotoPreviewBox`);
+      const previewImg = document.getElementById(`${scope}FotoPreviewImg`);
+      const fileNameEl = document.getElementById(`${scope}FotoFileName`);
+      const btnLabelEl = document.getElementById(`${scope}FotoBtnLabel`);
+
+      if (dataUrl) {
+        if (previewImg) previewImg.src = dataUrl;
+        if (fileNameEl) fileNameEl.textContent = fileName || 'Foto Bukti Tersimpan';
+        if (previewBox) previewBox.classList.remove('hidden');
+        if (btnLabelEl) btnLabelEl.textContent = 'Ganti / Ambil Ulang Foto';
+      } else {
+        if (previewImg) previewImg.src = '';
+        if (fileNameEl) fileNameEl.textContent = '';
+        if (previewBox) previewBox.classList.add('hidden');
+        if (btnLabelEl) btnLabelEl.textContent = 'Pilih / Ambil Foto Bukti';
+      }
+    }
+
+    function clearPhotoSelection(scope) {
+      const input = document.getElementById(scope === 'hbig' ? 'fHbigFotoInput' : 'fBayiFotoInput');
+      if (input) input.value = '';
+      setPhotoState(scope, '', '');
+    }
+
+    // =========================================================================
+    // ENGINE OCR KTP (CLOUD API OCR.SPACE + FALLBACK TESSERACT.JS)
+    // =========================================================================
+    function compressImageForOcr(dataUrl, maxWidth = 1280, quality = 0.85) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = function () {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = function () {
+          resolve(dataUrl);
+        };
+        img.src = dataUrl;
+      });
+    }
+
+    async function recognizeTextWithCloudOrFallback(dataUrl, onProgress) {
+      // 1. Prioritas Utama: API OCR.space menggunakan API Key Anda
+      if (ocrApiKey) {
+        try {
+          if (onProgress) onProgress(35, 'Mengoptimalkan foto KTP...');
+          const compressedBase64 = await compressImageForOcr(dataUrl, 1280, 0.86);
+
+          if (onProgress) onProgress(60, 'Mengirim ke server OCR...');
+          const formData = new FormData();
+          formData.append('base64Image', compressedBase64);
+          formData.append('language', 'eng');
+          formData.append('isOverlayRequired', 'false');
+          formData.append('detectOrientation', 'true');
+          formData.append('scale', 'true');
+          formData.append('OCREngine', '2');
+
+          const res = await fetch('https://api.ocr.space/parse/image', {
+            method: 'POST',
+            headers: {
+              'apikey': ocrApiKey
+            },
+            body: formData
+          });
+
+          if (res.ok) {
+            const json = await res.json();
+            if (!json.IsErroredOnProcessing && Array.isArray(json.ParsedResults) && json.ParsedResults.length > 0) {
+              const text = json.ParsedResults.map(r => r.ParsedText || '').join('\n').trim();
+              if (text) {
+                if (onProgress) onProgress(95, 'Teks KTP berhasil dibaca!');
+                return text;
+              }
+            }
+          }
+        } catch (cloudErr) {
+          // Lanjut ke fallback Tesseract.js jika offline atau API gagal
+        }
+      }
+
+      // 2. Fallback: Tesseract.js Offline/Browser
+      if (typeof window.Tesseract !== 'undefined') {
+        const worker = await window.Tesseract.createWorker('ind+eng', 1, {
+          logger: (m) => {
+            if (m && m.status === 'recognizing text' && typeof m.progress === 'number' && onProgress) {
+              const pct = Math.min(95, Math.max(30, Math.round(30 + m.progress * 65)));
+              onProgress(pct, `Membaca teks KTP offline... (${Math.round(m.progress * 100)}%)`);
+            }
+          }
+        });
+        try {
+          const ret = await worker.recognize(dataUrl);
+          return ret?.data?.text || '';
+        } finally {
+          await worker.terminate();
+        }
+      }
+
+      throw new Error('Mesin OCR tidak tersedia.');
+    }
+
+    function triggerBayiKtpOcr() {
+      const input = document.getElementById('fBayiOcrKtpInput');
+      if (input) input.click();
+    }
+
+    function setBayiOcrStatus(message, tone = 'info') {
+      const banner = document.getElementById('bayiOcrStatusBanner');
+      const textEl = document.getElementById('bayiOcrStatusText');
+      if (!banner || !textEl) return;
+      textEl.textContent = message;
+      banner.classList.remove('hidden');
+      banner.classList.remove('border-kemenkes-teal/25', 'border-emerald-300', 'border-amber-300', 'bg-amber-50/90', 'bg-emerald-50/90');
+      if (tone === 'success') {
+        banner.classList.add('border-emerald-300', 'bg-emerald-50/90');
+      } else if (tone === 'warn') {
+        banner.classList.add('border-amber-300', 'bg-amber-50/90');
+      } else {
+        banner.classList.add('border-kemenkes-teal/25', 'bg-white/95');
+      }
+    }
+
+    function clearBayiOcrStatus() {
+      const banner = document.getElementById('bayiOcrStatusBanner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    function setKtpOcrUi({ badgeText = 'Siap Scan', showBox = false, thumbSrc = '', title = '', desc = '', progress = 0, showReset = false }) {
+      const badge = document.getElementById('ocrStatusBadge');
+      const box = document.getElementById('ocrFeedbackBox');
+      const thumb = document.getElementById('ocrKtpThumb');
+      const titleEl = document.getElementById('ocrFeedbackTitle');
+      const descEl = document.getElementById('ocrFeedbackDesc');
+      const bar = document.getElementById('ocrProgressBar');
+      const resetBtn = document.getElementById('btnClearOcr');
+
+      if (badge) badge.textContent = badgeText;
+      if (box) box.classList.toggle('hidden', !showBox);
+      if (thumb) thumb.src = thumbSrc || '';
+      if (titleEl) titleEl.textContent = title;
+      if (descEl) descEl.textContent = desc;
+      if (bar) bar.style.width = `${Math.max(0, Math.min(100, progress))}%`;
+      if (resetBtn) resetBtn.classList.toggle('hidden', !showReset);
+    }
+
+    function clearKtpOcrState() {
+      const input = document.getElementById('fHbigKtpInput');
+      const labelEl = document.getElementById('ocrScanBtnLabel');
+      const btn = document.getElementById('btnScanKtp');
+
+      if (input) input.value = '';
+      if (btn) btn.disabled = false;
+      if (labelEl) labelEl.textContent = 'Scan / Upload Foto KTP (OCR)';
+
+      ktpOcrState = {
+        scanning: false,
+        fileName: '',
+        previewData: '',
+        rawText: ''
+      };
+
+      setKtpOcrUi({
+        badgeText: 'Siap Scan',
+        showBox: false,
+        thumbSrc: '',
+        title: '',
+        desc: '',
+        progress: 0,
+        showReset: false
+      });
+    }
+
+    async function handleKtpOcrSelected(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        showToast('Pilih file gambar KTP (JPG, PNG, WEBP) yang valid.', '⚠️');
+        event.target.value = '';
+        return;
+      }
+
+      const btn = document.getElementById('btnScanKtp');
+      const labelEl = document.getElementById('ocrScanBtnLabel');
+      const reader = new FileReader();
+
+      reader.onload = async function (e) {
+        const dataUrl = String(e.target?.result || '');
+        ktpOcrState = {
+          scanning: true,
+          fileName: file.name,
+          previewData: dataUrl,
+          rawText: ''
+        };
+
+        if (btn) btn.disabled = true;
+        if (labelEl) labelEl.textContent = 'Memindai KTP...';
+        setKtpOcrUi({
+          badgeText: 'Memproses',
+          showBox: true,
+          thumbSrc: dataUrl,
+          title: `Memindai ${file.name}...`,
+          desc: 'Membaca NIK, Nama, Alamat, dan RT/RW dari KTP.',
+          progress: 20,
+          showReset: true
+        });
+
+        try {
+          const ocrText = await recognizeTextWithCloudOrFallback(dataUrl, (pct, statusDesc) => {
+            setKtpOcrUi({
+              badgeText: `${pct}%`,
+              showBox: true,
+              thumbSrc: dataUrl,
+              title: `Membaca ${file.name}...`,
+              desc: statusDesc,
+              progress: pct,
+              showReset: true
+            });
+          });
+
+          ktpOcrState.rawText = ocrText;
+          const parsed = parseKtpFieldsFromOcr(ocrText);
+
+          const namaEl = document.getElementById('fHbigNama');
+          if (parsed.nama && namaEl) {
+            namaEl.value = parsed.nama;
+          }
+
+          const nikEl = document.getElementById('fHbigNik');
+          if (parsed.nik && nikEl) {
+            nikEl.value = parsed.nik;
+            validateNikInput('fHbigNik', 'nikIbuCounter');
+          }
+
+          const alamatEl = document.getElementById('fHbigAlamat');
+          if (parsed.alamat && alamatEl) {
+            alamatEl.value = parsed.alamat;
+          }
+
+          const rtEl = document.getElementById('fHbigRt');
+          if (parsed.rt && rtEl) {
+            rtEl.value = parsed.rt;
+          }
+
+          const rwEl = document.getElementById('fHbigRw');
+          if (parsed.rw && rwEl) {
+            rwEl.value = parsed.rw;
+          }
+
+          const foundSummary = [
+            parsed.nama ? `Nama: ${parsed.nama}` : '',
+            parsed.nik ? `NIK: ${parsed.nik}` : '',
+            parsed.alamat ? `Alamat: ${parsed.alamat}` : '',
+            (parsed.rt || parsed.rw) ? `RT/RW: ${parsed.rt || '-'}/${parsed.rw || '-'}` : ''
+          ].filter(Boolean).join(' • ');
+
+          setKtpOcrUi({
+            badgeText: foundSummary ? 'Terbaca' : 'Cek Manual',
+            showBox: true,
+            thumbSrc: dataUrl,
+            title: foundSummary ? 'Nama, NIK, Alamat, RT/RW terisi otomatis' : 'Teks KTP kurang jelas',
+            desc: foundSummary || 'Silakan periksa atau ketik data secara manual.',
+            progress: 100,
+            showReset: true
+          });
+          showToast(foundSummary ? 'Data KTP terisi otomatis!' : 'OCR selesai, silakan cek atau isi manual.', foundSummary ? '✓' : '⚠️');
+        } catch (err) {
+          setKtpOcrUi({
+            badgeText: 'Gagal Scan',
+            showBox: true,
+            thumbSrc: dataUrl,
+            title: 'OCR tidak dapat memproses gambar',
+            desc: 'Anda tetap dapat mengisi dan mengedit seluruh kolom form secara manual.',
+            progress: 100,
+            showReset: true
+          });
+          showToast('OCR gagal, silakan isi data secara manual.', '⚠️');
+        } finally {
+          ktpOcrState.scanning = false;
+          if (btn) btn.disabled = false;
+          if (labelEl) labelEl.textContent = 'Scan / Upload Foto KTP (OCR)';
+        }
+      };
+
+      reader.readAsDataURL(file);
+    }
+
+    function extractNikFromOcrText(rawText) {
+      const lines = String(rawText || '').split(/\r?\n/);
+      for (const line of lines) {
+        if (/nik/i.test(line)) {
+          const normalized = line
+            .replace(/nik/ig, '')
+            .replace(/[oO]/g, '0')
+            .replace(/[iIl|]/g, '1')
+            .replace(/[bB]/g, '8')
+            .replace(/[sS]/g, '5')
+            .replace(/\D/g, '');
+          const match16 = normalized.match(/\d{16}/);
+          if (match16) return match16[0];
+        }
+      }
+      const allDigits = String(rawText || '').replace(/\D/g, '');
+      const fallbackMatch = allDigits.match(/\d{16}/);
+      return fallbackMatch ? fallbackMatch[0] : '';
+    }
+
+    function parseKtpFieldsFromOcr(rawText) {
+      const lines = String(rawText || '')
+        .split(/\r?\n/)
+        .map(l => l.replace(/[|]/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+
+      const nik = extractNikFromOcrText(rawText);
+
+      let nama = '';
+      let alamat = '';
+      let rt = '';
+      let rw = '';
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const lower = line.toLowerCase();
+
+        if (!nama && /^(nama|narnal|namal)\b/i.test(lower)) {
+          const afterColon = line.split(/[:=]/).slice(1).join(':').trim();
+          const candidate = afterColon || line.replace(/^(nama|narnal|namal)\s*/i, '').trim();
+          const cleanedName = candidate.replace(/[^A-Za-z.,'\-\s]/g, '').replace(/\s+/g, ' ').trim();
+          if (cleanedName.length >= 3 && !/nik|tempat|tgl|lahir|alamat|agama|status|pekerjaan/i.test(cleanedName)) {
+            nama = cleanedName.toUpperCase();
+          } else if (lines[i + 1]) {
+            const nextCleaned = lines[i + 1].replace(/[^A-Za-z.,'\-\s]/g, '').replace(/\s+/g, ' ').trim();
+            if (nextCleaned.length >= 3) nama = nextCleaned.toUpperCase();
+          }
+        }
+
+        if (!alamat && /^(alamat|alarnat)\b/i.test(lower)) {
+          const afterColon = line.split(/[:=]/).slice(1).join(':').trim();
+          const candidate = (afterColon || line.replace(/^(alamat|alarnat)\s*/i, '').trim())
+            .replace(/\b(rt\s*\/?\s*rw.*|rt\s*\d+.*|rw\s*\d+.*)$/i, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (candidate.length >= 3) {
+            alamat = candidate.toUpperCase();
+          }
+        }
+
+        if (!rt || !rw) {
+          const rtRwMatch = line.match(/\b(?:rt\s*\/?\s*rw|rt)\s*[:.]?\s*0*([0-9]{1,3})\s*(?:\/|\s+rw\s*[:.]?\s*)?\s*0*([0-9]{1,3})?/i);
+          if (rtRwMatch) {
+            if (!rt && rtRwMatch[1]) rt = rtRwMatch[1].padStart(3, '0');
+            if (!rw && rtRwMatch[2]) rw = rtRwMatch[2].padStart(3, '0');
+          }
+          const rwOnlyMatch = line.match(/\brw\s*[:.]?\s*0*([0-9]{1,3})/i);
+          if (!rw && rwOnlyMatch && rwOnlyMatch[1]) {
+            rw = rwOnlyMatch[1].padStart(3, '0');
+          }
+        }
+      }
+
+      if (!nama && nik) {
+        const nikLineIdx = lines.findIndex(l => l.replace(/\D/g, '').includes(nik.slice(0, 8)));
+        if (nikLineIdx !== -1 && lines[nikLineIdx + 1]) {
+          const candidate = lines[nikLineIdx + 1]
+            .replace(/^(nama|narnal)\s*[:.]?\s*/i, '')
+            .replace(/[^A-Za-z.,'\-\s]/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (candidate.length >= 3 && !/tempat|tgl|lahir|jenis|kelamin|gol|darah|alamat/i.test(candidate)) {
+            nama = candidate.toUpperCase();
+          }
+        }
+      }
+
+      return { nik, nama, alamat, rt, rw };
+    }
+
+    async function handleBayiKtpOcr(event) {
+      const file = event.target?.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        showToast('Pilih file gambar KTP (JPG, PNG, WEBP) yang valid.', '⚠️');
+        return;
+      }
+
+      const btn = document.getElementById('btnBayiOcrKtp');
+      const labelEl = document.getElementById('btnBayiOcrKtpLabel');
+      if (btn) btn.disabled = true;
+      if (labelEl) labelEl.textContent = 'Memindai...';
+      setBayiOcrStatus('Sedang memindai teks KTP dengan OCR...', 'info');
+
+      const reader = new FileReader();
+      reader.onload = async function (e) {
+        try {
+          const dataUrl = String(e.target?.result || '');
+          const ocrText = await recognizeTextWithCloudOrFallback(dataUrl, (pct, desc) => {
+            setBayiOcrStatus(`${desc} (${pct}%)`, 'info');
+          });
+
+          const parsed = parseKtpFieldsFromOcr(ocrText);
+          const ibuInput = document.getElementById('fBayiIbu');
+          const alamatInput = document.getElementById('fBayiAlamat');
+          const rtRwInput = document.getElementById('fBayiRtRw');
+          const cariInput = document.getElementById('fBayiCariIbu');
+
+          const nikMatch = parsed.nik
+            ? hbigList.find(h => String(h.nik || '').replace(/\D/g, '') === parsed.nik)
+            : null;
+
+          if (nikMatch) {
+            selectIbuForBayi(nikMatch.id);
+            if (cariInput) cariInput.value = parsed.nik;
+            setBayiOcrStatus(
+              `NIK ${parsed.nik} terbaca & ditemukan di Data HBIG: ${nikMatch.nama}. Data terisi otomatis.`,
+              'success'
+            );
+            showToast(`NIK ${parsed.nik} cocok dengan Data HBIG!`, '🪪');
+            return;
+          }
+
+          if (parsed.nik && !nikMatch) {
+            if (cariInput) cariInput.value = parsed.nik;
+            if (parsed.nama && ibuInput) {
+              const formattedNama = /^(NY\.|NY |TN\.|SDR\.)/.test(parsed.nama) ? parsed.nama : `NY. ${parsed.nama}`;
+              ibuInput.value = formattedNama;
+            }
+            if (parsed.alamat && alamatInput) alamatInput.value = parsed.alamat;
+            if ((parsed.rt || parsed.rw) && rtRwInput) {
+              rtRwInput.value = `${parsed.rt || '001'}/${parsed.rw || '004'}`;
+            }
+            setBayiOcrStatus(
+              `NIK ${parsed.nik} terbaca dari KTP, namun belum terdaftar di Data HBIG. Hasil KTP diisikan & bisa diedit manual.`,
+              'warn'
+            );
+            showToast(`NIK ${parsed.nik} terbaca, belum ada di Data HBIG.`, '⚠️');
+            return;
+          }
+
+          let formattedNamaIbu = parsed.nama;
+          if (formattedNamaIbu && !/^(NY\.|NY |TN\.|SDR\.)/.test(formattedNamaIbu)) {
+            formattedNamaIbu = `NY. ${formattedNamaIbu}`;
+          }
+
+          const filledParts = [];
+          if (formattedNamaIbu && ibuInput) {
+            ibuInput.value = formattedNamaIbu;
+            filledParts.push(`Nama: ${formattedNamaIbu}`);
+          }
+          if (parsed.alamat && alamatInput) {
+            alamatInput.value = parsed.alamat;
+            filledParts.push(`Alamat: ${parsed.alamat}`);
+          }
+          if ((parsed.rt || parsed.rw) && rtRwInput) {
+            const rtVal = parsed.rt || '001';
+            const rwVal = parsed.rw || '004';
+            rtRwInput.value = `${rtVal}/${rwVal}`;
+            filledParts.push(`RT/RW: ${rtVal}/${rwVal}`);
+          }
+          if (cariInput && formattedNamaIbu) {
+            cariInput.value = formattedNamaIbu;
+          }
+
+          if (filledParts.length > 0) {
+            setBayiOcrStatus(
+              `Hasil OCR terisi: ${filledParts.join(' • ')}. Anda tetap dapat mengedit kolom secara manual.`,
+              'success'
+            );
+            showToast('Hasil OCR KTP berhasil diisikan ke form!', '✓');
+          } else {
+            setBayiOcrStatus(
+              'Teks KTP kurang jelas terbaca. Silakan ketik NIK / Nama Ibu atau isi kolom secara manual.',
+              'warn'
+            );
+            showToast('KTP kurang jelas terbaca, silakan isi manual.', '⚠️');
+          }
+        } catch (err) {
+          setBayiOcrStatus(
+            'OCR gagal memproses gambar. Silakan ketik pencarian atau isi data secara manual.',
+            'warn'
+          );
+          showToast('Gagal memproses OCR KTP, silakan isi manual.', '⚠️');
+        } finally {
+          if (btn) btn.disabled = false;
+          if (labelEl) labelEl.textContent = 'OCR Scan KTP';
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function buildExcelTableOnlyHtml() {
+      const hbigRows = hbigList.map((h, idx) => `
+        <tr>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">${idx + 1}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;font-weight:700;">${escapeHtml(h.nama)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;mso-number-format:'\\@';">${escapeHtml(h.nik)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;mso-number-format:'\\@';">${escapeHtml(h.tlp || '-')}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(h.alamat)} RT ${escapeHtml(h.rt)}/RW ${escapeHtml(h.rw)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(h.faskes || '-')}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(formatShortDate(h.tglSuntik))}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(h.uraian || '-')}</td>
+        </tr>
+      `).join('');
+
+      const bayiRows = bayiList.map((b, idx) => `
+        <tr>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">${idx + 1}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;font-weight:700;">${escapeHtml(b.namaBayi)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(b.namaIbu)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;mso-number-format:'\\@';">${escapeHtml(b.nikBayi)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(formatShortDate(b.tglLahir))}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">${escapeHtml(b.hasilHbsag)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">${escapeHtml(b.hasilAntihbs)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(b.uraian)}</td>
+        </tr>
+      `).join('');
+
+      return `
+        <div>
+          <table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:14px;">
+            <thead>
+              <tr style="background:#e2e8f0;">
+                <th style="border:1px solid #cbd5e1;padding:5px 6px;">No</th>
+                <th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Nama Ibu</th>
+                <th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">NIK</th>
+                <th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">No. HP</th>
+                <th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Alamat</th>
+                <th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Faskes</th>
+                <th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Tgl HBIG</th>
+                <th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody>${hbigRows}</tbody>
+          </table>
+
+          <table style="width:100%;border-collapse:collapse;font-size:10px;">
+            <thead>
+              <tr style="background:#e2e8f0;">
+                <th style="border:1px solid #cbd5e1;padding:5px 6px;">No</th>
+                <th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Nama Bayi</th>
+                <th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Nama Ibu</th>
+                <th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">NIK Bayi</th>
+                <th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Tgl Lahir</th>
+                <th style="border:1px solid #cbd5e1;padding:5px 6px;">HBsAg</th>
+                <th style="border:1px solid #cbd5e1;padding:5px 6px;">Anti-HBs</th>
+                <th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody>${bayiRows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function downloadRekapExcel() {
+      const xlsHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8"></head>
+        <body>${buildExcelTableOnlyHtml()}</body>
+        </html>
+      `;
+      const blob = new Blob([xlsHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Data_SIBIHA_Puskesmas_Kaliabang_Tengah.xls';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('File Excel data berhasil diunduh!', '📊');
+    }
+
+    function buildKopPuskesmasHtml() {
+      return `
+        <div style="display:flex;align-items:center;gap:16px;padding:4px 6px 10px 6px;border-bottom:3px double #0f172a;">
+          <svg style="width:52px;height:60px;flex-shrink:0;" viewBox="0 0 120 136" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 12C42 12 52 5 60 3C68 5 78 12 102 12V74C102 98 82 114 60 122C38 114 18 98 18 74V12Z" fill="#16A34A" stroke="#FACC15" stroke-width="5"/>
+            <rect x="20" y="78" width="80" height="34" fill="#0EA5E9"/>
+            <rect x="52" y="24" width="16" height="54" rx="2" fill="#FFFFFF"/>
+            <path d="M10 112L60 132L110 112L102 122L60 135L18 122L10 112Z" fill="#DC2626"/>
+            <rect x="26" y="114" width="68" height="12" rx="3" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+            <text x="60" y="123" text-anchor="middle" font-size="7.5" font-weight="800" fill="#0F172A">KOTA PATRIOT</text>
+          </svg>
+          <div style="flex:1;text-align:center;color:#0f172a;line-height:1.25;">
+            <div style="font-size:11.5px;font-weight:800;">PEMERINTAH KOTA BEKASI</div>
+            <div style="font-size:12.5px;font-weight:800;">DINAS KESEHATAN</div>
+            <div style="font-size:13.5px;font-weight:900;margin-top:1px;">UPTD PUSKESMAS KALIABANG TENGAH</div>
+            <div style="font-size:9px;color:#334155;margin-top:3px;">Jalan Mawar Indah Blok A2 No.2, Kelurahan Kaliabang Tengah, Bekasi Utara</div>
+            <div style="font-size:9px;color:#334155;">Bekasi 17125, Telepon : 021 – 88970618, Pos-el : pkm.kaliabangtengah@gmail.com</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildRekapTableHtml() {
+      const hbigRows = hbigList.map((h, idx) => `
+        <tr>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">${idx + 1}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;font-weight:700;">${escapeHtml(h.nama)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;font-family:monospace;">${escapeHtml(h.nik)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(h.alamat)} RT ${escapeHtml(h.rt)}/RW ${escapeHtml(h.rw)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(h.faskes || '-')}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(formatShortDate(h.tglSuntik))}</td>
+        </tr>
+      `).join('');
+
+      const bayiRows = bayiList.map((b, idx) => `
+        <tr>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">${idx + 1}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;font-weight:700;">${escapeHtml(b.namaBayi)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(b.namaIbu)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">${escapeHtml(b.hasilHbsag)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">${escapeHtml(b.hasilAntihbs)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(b.uraian)}</td>
+        </tr>
+      `).join('');
+
+      return `
+        <div style="margin-top:10px;">
+          <div style="text-align:center;font-weight:800;font-size:11px;margin-bottom:8px;text-transform:uppercase;">
+            REKAPITULASI DATA PENERIMA HBIG &amp; PEMANTAUAN BAYI (9–18 BULAN)
+          </div>
+          <div style="font-weight:700;font-size:10px;margin-bottom:4px;">A. Data Penerima HBIG (${hbigList.length} Data)</div>
+          <table style="width:100%;border-collapse:collapse;font-size:9px;margin-bottom:10px;">
+            <thead>
+              <tr style="background:#f1f5f9;">
+                <th style="border:1px solid #cbd5e1;padding:4px 6px;">No</th>
+                <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left;">Nama Ibu</th>
+                <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left;">NIK</th>
+                <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left;">Alamat</th>
+                <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left;">Faskes</th>
+                <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left;">Tgl HBIG</th>
+              </tr>
+            </thead>
+            <tbody>${hbigRows}</tbody>
+          </table>
+
+          <div style="font-weight:700;font-size:10px;margin-bottom:4px;">B. Pemantauan Bayi Usia 9–18 Bulan (${bayiList.length} Data)</div>
+          <table style="width:100%;border-collapse:collapse;font-size:9px;">
+            <thead>
+              <tr style="background:#f1f5f9;">
+                <th style="border:1px solid #cbd5e1;padding:4px 6px;">No</th>
+                <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left;">Nama Bayi</th>
+                <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left;">Nama Ibu</th>
+                <th style="border:1px solid #cbd5e1;padding:4px 6px;">HBsAg</th>
+                <th style="border:1px solid #cbd5e1;padding:4px 6px;">Anti-HBs</th>
+                <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left;">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody>${bayiRows}</tbody>
+          </table>
+
+          <div style="margin-top:24px;display:flex;justify-content:flex-end;">
+            <div style="width:220px;text-align:center;color:#0f172a;font-size:9.5px;line-height:1.45;">
+              <div>Pembuat Laporan</div>
+              <div>Tanda Tangan &amp; Nama Jelas</div>
+              <div style="height:50px;"></div>
+              <div style="font-weight:700;text-decoration:underline;">Marselena Dwi Putri, S.Tr.Keb</div>
+              <div style="font-size:9px;">NIP. 199603212025212035</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openRekapPdfModal() {
+      document.getElementById('pdfPreviewContent').innerHTML = `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm text-slate-900">
+          ${buildKopPuskesmasHtml()}
+          ${buildRekapTableHtml()}
+        </div>
+      `;
+      document.getElementById('pdfModalBackdrop').classList.remove('hidden');
+    }
+
+    function closeRekapPdfModal() {
+      document.getElementById('pdfModalBackdrop').classList.add('hidden');
+    }
+
+    function printRekapPdf() {
+      const printWin = window.open('', '_blank', 'width=820,height=680');
+      if (!printWin) {
+        showToast('Izinkan pop-up browser untuk mencetak PDF!', '⚠️');
+        return;
+      }
+      printWin.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8" />
+          <title>Rekap SIBIHA - UPTD Puskesmas Kaliabang Tengah</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 20px; color: #0f172a; }
+            @media print { @page { size: A4; margin: 12mm; } }
+          </style>
+        </head>
+        <body>
+          ${buildKopPuskesmasHtml()}
+          ${buildRekapTableHtml()}
+          <script>window.onload = function(){ window.print(); };<\/script>
+        </body>
+        </html>
+      `);
+      printWin.document.close();
+      showToast('Menyiapkan dokumen PDF berkop resmi...', '📄');
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      ['dashboard', 'hbig', 'bayi', 'audit'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        const navBtn = document.getElementById(`nav-${t}`);
+        navBtn.classList.remove('text-kemenkes-teal');
+        navBtn.classList.add('text-slate-400');
+        navBtn.querySelector('.nav-pill').classList.remove('bg-kemenkes-tealLight');
+      });
+
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      const activeNav = document.getElementById(`nav-${tabName}`);
+      activeNav.classList.remove('text-slate-400');
+      activeNav.classList.add('text-kemenkes-teal');
+      activeNav.querySelector('.nav-pill').classList.add('bg-kemenkes-tealLight');
+
+      const fab = document.getElementById('fabAddBtn');
+      const fabLabel = document.getElementById('fabLabel');
+      if (tabName === 'hbig') {
+        fab.classList.remove('hidden');
+        fabLabel.textContent = 'Tambah HBIG';
+      } else if (tabName === 'bayi') {
+        fab.classList.remove('hidden');
+        fabLabel.textContent = 'Tambah Bayi';
+      } else {
+        fab.classList.add('hidden');
+      }
+
+      document.getElementById('mainScrollArea').scrollTop = 0;
+    }
+
+    function handleFabClick() {
+      if (currentTab === 'hbig') openHbigForm();
+      if (currentTab === 'bayi') openBayiForm();
+    }
+
+    function refreshAllViews() {
+      renderDashboard();
+      renderHbigList();
+      renderBayiList();
+      renderTargetCapaian();
+    }
+
+    function renderTargetCapaian() {
+      const totalHbig = hbigList.length;
+      const totalBayi = bayiList.length;
+      const antibodiPos = bayiList.filter(b => b.hasilAntihbs === 'POSITIF').length;
+
+      const hbigDone = hbigList.filter(h => h.tglSuntik && h.tglSuntik !== '-').length;
+      const hbigPct = totalHbig > 0 ? Math.min(100, Math.round((hbigDone / totalHbig) * 100)) : 0;
+      const pemantauanPct = totalHbig > 0 ? Math.min(100, Math.round((totalBayi / totalHbig) * 100)) : 0;
+      const antibodiPct = totalBayi > 0 ? Math.min(100, Math.round((antibodiPos / totalBayi) * 100)) : 0;
+
+      const circumference = 2 * Math.PI * 26;
+      const setCircleOffset = (circleId, pct) => {
+        const circle = document.getElementById(circleId);
+        if (circle) {
+          circle.style.strokeDasharray = `${circumference}`;
+          circle.style.strokeDashoffset = `${circumference - (pct / 100) * circumference}`;
+        }
+      };
+
+      const elHbigPct = document.getElementById('targetHbigPct');
+      if (elHbigPct) {
+        elHbigPct.textContent = `${hbigPct}%`;
+        setCircleOffset('targetHbigCircle', hbigPct);
+        document.getElementById('targetHbigDetail').textContent = `${hbigDone}/${totalHbig} Ibu`;
+
+        document.getElementById('targetPemantauanPct').textContent = `${pemantauanPct}%`;
+        setCircleOffset('targetPemantauanCircle', pemantauanPct);
+        document.getElementById('targetPemantauanDetail').textContent = `${totalBayi}/${totalHbig} Bayi`;
+
+        document.getElementById('targetAntibodiPct').textContent = `${antibodiPct}%`;
+        setCircleOffset('targetAntibodiCircle', antibodiPct);
+        document.getElementById('targetAntibodiDetail').textContent = `${antibodiPos}/${totalBayi} Bayi`;
+      }
+    }
+
+    function renderDashboard() {
+      const totalHbig = hbigList.length;
+      const totalBayi = bayiList.length;
+      const antibodiPos = bayiList.filter(b => b.hasilAntihbs === 'POSITIF').length;
+      const pct = totalBayi > 0 ? Math.round((antibodiPos / totalBayi) * 100) : 0;
+
+      document.getElementById('statTotalHbig').textContent = totalHbig;
+      document.getElementById('statTotalBayi').textContent = totalBayi;
+      document.getElementById('statAntibodi').textContent = antibodiPos;
+      document.getElementById('statAntibodiPct').textContent = `(${pct}%)`;
+
+      const dueBayi = bayiList.filter(b => b.hasilAntihbs !== 'POSITIF');
+      document.getElementById('badgeDueCount').textContent = `${dueBayi.length} Perlu Follow-up`;
+
+      const reminderContainer = document.getElementById('dashboardReminderList');
+      if (dueBayi.length === 0) {
+        reminderContainer.innerHTML = `<div class="p-3 rounded-xl bg-emerald-50 text-emerald-800 text-[11px] font-semibold">Semua bayi terpantau sudah memiliki hasil Anti-HBs positif.</div>`;
+      } else {
+        reminderContainer.innerHTML = dueBayi.map(b => {
+          const ibuMatch = hbigList.find(h => h.nama.toUpperCase() === b.namaIbu.toUpperCase());
+          const phone = ibuMatch ? ibuMatch.tlp : '-';
+          const safeId = escapeHtml(b.id);
+          const safePhone = escapeHtml(phone);
+          const safeIbu = escapeHtml(b.namaIbu);
+          const safeBayi = escapeHtml(b.namaBayi);
+          return `
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-800 truncate">${safeBayi}</div>
+                <div class="text-[10px] text-slate-500 truncate">Ibu: ${safeIbu} • HBIG: ${escapeHtml(formatShortDate(b.tglHbig))}</div>
+                <span class="inline-block mt-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[9px] font-bold">
+                  ${escapeHtml(b.uraian)}
+                </span>
+              </div>
+              <div class="flex flex-col gap-1 shrink-0">
+                <button onclick="openBayiForm('${safeId}')" class="px-2.5 py-1 rounded-lg bg-kemenkes-teal text-white text-[10px] font-bold hover:bg-kemenkes-tealDark transition">
+                  Update Lab
+                </button>
+                ${phone && phone !== '-' ? `
+                  <button onclick="openWhatsApp('${safePhone}', '${safeIbu}', '${safeBayi}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold hover:bg-emerald-100 transition">
+                    Chat WA
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderHbigList() {
+      const q = (document.getElementById('searchHbig')?.value || '').trim().toLowerCase();
+      const allChip = document.querySelector('.filter-chip-hbig');
+      if (allChip) allChip.textContent = `Semua (${hbigList.length})`;
+
+      const filtered = hbigList.filter(item => {
+        return !q ||
+          item.nama.toLowerCase().includes(q) ||
+          item.nik.toLowerCase().includes(q) ||
+          item.alamat.toLowerCase().includes(q) ||
+          `${item.rt}/${item.rw}`.includes(q) ||
+          item.faskes.toLowerCase().includes(q);
+      });
+
+      const container = document.getElementById('hbigCardList');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">Tidak ada data Penerima HBIG yang cocok.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const isCito = String(item.uraian || '').toLowerCase().includes('cito');
+        const safeId = escapeHtml(item.id);
+        return `
+          <div class="bg-white/95 rounded-2xl border border-slate-100 shadow-sm p-3.5 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <h4 class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(item.nama)}</h4>
+                  <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${isCito ? 'bg-amber-100 text-amber-800' : 'bg-kemenkes-tealLight text-kemenkes-tealDark'}">
+                    ${isCito ? 'HBIG CITO' : 'Sudah HBIG'}
+                  </span>
+                </div>
+                <p class="text-[11px] font-mono text-slate-500 mt-0.5">NIK: ${escapeHtml(item.nik)}</p>
+              </div>
+              <button onclick="openHbigActionSheet('${safeId}')" class="w-8 h-8 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-500 font-extrabold shrink-0 transition" title="Aksi Cepat">
+                ⋮
+              </button>
+            </div>
+
+            <div class="text-[11px] text-slate-600 flex items-center gap-1">
+              <span class="text-slate-400">📍</span>
+              <span class="truncate">${escapeHtml(item.alamat)} • RT ${escapeHtml(item.rt)}/RW ${escapeHtml(item.rw)}</span>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500">
+              <span>🏥 <strong class="text-slate-700">${escapeHtml(item.faskes || '-')}</strong></span>
+              <span>💉 Suntik: <strong class="text-kemenkes-tealDark">${escapeHtml(formatShortDate(item.tglSuntik))}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openHbigActionSheet(id) {
+      const item = hbigList.find(h => h.id === id);
+      if (!item) return;
+
+      const safeId = escapeHtml(item.id);
+      const safePhone = escapeHtml(item.tlp);
+      const safeNama = escapeHtml(item.nama);
+
+      document.getElementById('actionSheetTag').textContent = `Penerima HBIG • ${item.id}`;
+      document.getElementById('actionSheetTitle').textContent = item.nama;
+      document.getElementById('actionSheetSubtitle').textContent = `NIK: ${item.nik} • Suntik: ${formatShortDate(item.tglSuntik)}`;
+
+      const waBtn = (item.tlp && item.tlp !== '-')
+        ? `<button onclick="closeActionSheet(); openWhatsApp('${safePhone}', '${safeNama}', 'Bayi')" class="w-full py-2.5 px-4 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-between transition">
+             <span>💬 Hubungi Ibu via WhatsApp (${safePhone})</span>
+             <span>→</span>
+           </button>`
+        : '';
+
+      document.getElementById('actionSheetButtons').innerHTML = `
+        <button onclick="closeActionSheet(); openHbigDetail('${safeId}')" class="w-full py-2.5 px-4 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold flex items-center justify-between transition">
+          <span>📋 Lihat Detail Lengkap</span>
+          <span>→</span>
+        </button>
+        <button onclick="closeActionSheet(); openHbigForm('${safeId}')" class="w-full py-2.5 px-4 rounded-2xl bg-kemenkes-tealLight hover:bg-kemenkes-teal hover:text-white text-kemenkes-tealDark text-xs font-bold flex items-center justify-between transition">
+          <span>✏️ Edit Data Penerima HBIG</span>
+          <span>→</span>
+        </button>
+        <button onclick="closeActionSheet(); transferToBayiForm('${safeId}')" class="w-full py-2.5 px-4 rounded-2xl bg-kemenkes-limeLight hover:bg-kemenkes-lime text-slate-900 text-xs font-bold flex items-center justify-between transition">
+          <span>👶 Daftarkan Bayi ke Pemantauan 9–18 Bln</span>
+          <span>→</span>
+        </button>
+        ${waBtn}
+        <button onclick="closeActionSheet(); confirmDeleteHbig('${safeId}')" class="w-full py-2.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold flex items-center justify-between transition">
+          <span>🗑️ Hapus Data HBIG</span>
+          <span>→</span>
+        </button>
+      `;
+
+      document.getElementById('actionSheetBackdrop').classList.remove('hidden');
+    }
+
+    function closeActionSheet() {
+      document.getElementById('actionSheetBackdrop').classList.add('hidden');
+    }
+
+    function openConfirmDelete(label, onConfirm) {
+      document.getElementById('confirmDeleteLabel').textContent = label;
+      pendingDeleteCallback = onConfirm;
+      const btn = document.getElementById('confirmDeleteActionBtn');
+      btn.onclick = function () {
+        if (typeof pendingDeleteCallback === 'function') {
+          pendingDeleteCallback();
+        }
+        closeConfirmDelete();
+      };
+      document.getElementById('confirmDeleteBackdrop').classList.remove('hidden');
+    }
+
+    function closeConfirmDelete() {
+      pendingDeleteCallback = null;
+      document.getElementById('confirmDeleteBackdrop').classList.add('hidden');
+    }
+
+    function confirmDeleteHbig(id) {
+      const target = hbigList.find(h => h.id === id);
+      if (!target) return;
+      openConfirmDelete(`Hapus data Penerima HBIG atas nama ${target.nama}?`, () => {
+        hbigList = hbigList.filter(h => h.id !== id);
+        persistState();
+        refreshAllViews();
+        pushToGoogleSheets(false);
+        showToast('Data Penerima HBIG dihapus & disinkronkan.', '🗑️');
+      });
+    }
+
+    function confirmDeleteBayi(id) {
+      const target = bayiList.find(b => b.id === id);
+      if (!target) return;
+      openConfirmDelete(`Hapus data pemantauan bayi ${target.namaBayi}?`, () => {
+        bayiList = bayiList.filter(b => b.id !== id);
+        persistState();
+        refreshAllViews();
+        pushToGoogleSheets(false);
+        showToast('Data pemantauan bayi dihapus & disinkronkan.', '🗑️');
+      });
+    }
+
+    function openHbigDetail(id) {
+      const item = hbigList.find(h => h.id === id);
+      if (!item) return;
+
+      const safeId = escapeHtml(item.id);
+      const photoHtml = item.fotoData
+        ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+             <div class="text-[10px] text-slate-500 font-bold">FOTO BUKTI (${escapeHtml(item.fotoNama || 'Lampiran')})</div>
+             <img src="${item.fotoData}" alt="Foto Bukti ${escapeHtml(item.nama)}" class="w-full max-h-48 object-contain rounded-xl bg-white border border-slate-100" />
+           </div>`
+        : '';
+
+      document.getElementById('detailBadge').textContent = item.id;
+      document.getElementById('detailTitle').textContent = item.nama;
+      document.getElementById('detailBody').innerHTML = `
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-3 rounded-xl bg-slate-50">
+            <div class="text-[10px] text-slate-400 font-bold">NIK IBU</div>
+            <div class="font-mono font-bold text-slate-800 mt-0.5">${escapeHtml(item.nik)}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50">
+            <div class="text-[10px] text-slate-400 font-bold">NO. TELEPON / WA</div>
+            <div class="font-bold text-slate-800 mt-0.5">${escapeHtml(item.tlp || '-')}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50">
+            <div class="text-[10px] text-slate-400 font-bold">TGL TRIPLE ELIM.</div>
+            <div class="font-bold text-slate-800 mt-0.5">${escapeHtml(formatShortDate(item.tglTriple))}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50">
+            <div class="text-[10px] text-slate-400 font-bold">FASKES BERSALIN</div>
+            <div class="font-bold text-slate-800 mt-0.5">${escapeHtml(item.faskes || '-')}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50">
+            <div class="text-[10px] text-slate-400 font-bold">HPHT / TP (HPL)</div>
+            <div class="font-bold text-slate-800 mt-0.5">${escapeHtml(formatShortDate(item.hpht))} / ${escapeHtml(formatShortDate(item.tp))}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-kemenkes-tealLight/60">
+            <div class="text-[10px] text-kemenkes-tealDark font-bold">TGL SUNTIK HBIG</div>
+            <div class="font-extrabold text-kemenkes-tealDark mt-0.5">${escapeHtml(formatShortDate(item.tglSuntik))}</div>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50">
+          <div class="text-[10px] text-slate-400 font-bold">ALAMAT DOMISILI</div>
+          <div class="font-semibold text-slate-800 mt-0.5">${escapeHtml(item.alamat)} • RT ${escapeHtml(item.rt)} / RW ${escapeHtml(item.rw)}</div>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/60">
+          <div class="text-[10px] text-amber-800 font-bold">URAIAN / CATATAN</div>
+          <div class="text-slate-700 mt-0.5 leading-relaxed">${escapeHtml(item.uraian || '-')}</div>
+        </div>
+        ${photoHtml}
+      `;
+
+      document.getElementById('detailFooter').innerHTML = `
+        <button onclick="closeDetailModal(); openHbigForm('${safeId}')" class="flex-1 py-2.5 rounded-xl bg-kemenkes-teal text-white font-bold text-xs">Edit Data</button>
+        <button onclick="closeDetailModal(); transferToBayiForm('${safeId}')" class="flex-1 py-2.5 rounded-xl bg-kemenkes-lime text-slate-900 font-bold text-xs">Pantau Bayi</button>
+      `;
+
+      document.getElementById('detailModalBackdrop').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModalBackdrop').classList.add('hidden');
+    }
+
+    function openWhatsApp(rawPhone, namaIbu, namaBayi) {
+      const ibuMatch = hbigList.find(h => h.nama.toUpperCase() === String(namaIbu).toUpperCase());
+      const bayiMatch = bayiList.find(b => b.namaIbu.toUpperCase() === String(namaIbu).toUpperCase() || b.namaBayi.toUpperCase() === String(namaBayi).toUpperCase());
+      const recordCode = ibuMatch ? ibuMatch.id : 'HBIG-0004';
+      const baseDateStr = (bayiMatch && bayiMatch.tglLahir) ? bayiMatch.tglLahir : (ibuMatch && ibuMatch.tglSuntik) ? ibuMatch.tglSuntik : (ibuMatch && ibuMatch.tglBersalin) ? ibuMatch.tglBersalin : '2025-10-06';
+
+      const startDate = new Date(baseDateStr + 'T00:00:00');
+      let rangeText = '2025-10-06 s/d 2026-01-06';
+      if (!isNaN(startDate.getTime())) {
+        const d9 = new Date(startDate);
+        d9.setMonth(d9.getMonth() + 9);
+        const d12 = new Date(startDate);
+        d12.setMonth(d12.getMonth() + 12);
+        const fmt = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        rangeText = `${fmt(d9)} s/d ${fmt(d12)}`;
+      }
+
+      document.getElementById('waModalSubtitle').textContent = `Tujuan: ${namaIbu} (${recordCode})`;
+      document.getElementById('waPhoneInput').value = rawPhone || '';
+      document.getElementById('waLabRangeText').textContent = rangeText;
+      document.getElementById('waMessageTextarea').value =
+`Assalamu'alaikum Wr. Wb.
+Yth. *${namaIbu}*,
+
+Kami dari *UPTD Puskesmas Kaliabang Tengah* (Program Triple Eliminasi) mengingatkan jadwal pemeriksaan laboratorium (*HBsAg & Anti-HBs*) untuk putra/putri Ibu (${namaBayi || 'Bayi'}) yang telah mendapatkan vaksin HBIG.
+
+Jadwal pemantauan usia 9–12 bulan: *${rangeText}*.
+Mohon konfirmasi kehadiran atau datang ke Puskesmas sesuai jadwal. Terima kasih.`;
+
+      document.getElementById('waModalBackdrop').classList.remove('hidden');
+    }
+
+    function closeWhatsAppModal() {
+      document.getElementById('waModalBackdrop').classList.add('hidden');
+    }
+
+    function sendWhatsAppFromModal() {
+      const rawPhone = document.getElementById('waPhoneInput').value.trim();
+      const message = document.getElementById('waMessageTextarea').value;
+      let cleaned = rawPhone.replace(/\D/g, '');
+      if (cleaned.startsWith('0')) cleaned = '62' + cleaned.slice(1);
+      if (!cleaned) {
+        showToast('Nomor WhatsApp belum diisi!', '⚠️');
+        return;
+      }
+      const encoded = encodeURIComponent(message);
+      showToast(`Membuka WhatsApp ke ${rawPhone}...`, '💬');
+      window.open(`https://wa.me/${cleaned}?text=${encoded}`, '_blank');
+      closeWhatsAppModal();
+    }
+
+    function renderBayiList() {
+      const q = (document.getElementById('searchBayi')?.value || '').trim().toLowerCase();
+      const filtered = bayiList.filter(b => {
+        return !q ||
+          b.namaBayi.toLowerCase().includes(q) ||
+          b.namaIbu.toLowerCase().includes(q) ||
+          b.nikBayi.toLowerCase().includes(q);
+      });
+
+      const container = document.getElementById('bayiCardList');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">Belum ada data pemantauan bayi yang sesuai.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(b => {
+        const safeId = escapeHtml(b.id);
+        const hbsagBadge = b.hasilHbsag === 'POSITIF'
+          ? 'bg-rose-100 text-rose-800'
+          : (b.hasilHbsag === 'NEGATIF' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600');
+
+        const antihbsBadge = b.hasilAntihbs === 'POSITIF'
+          ? 'bg-kemenkes-teal text-white'
+          : (b.hasilAntihbs === 'NEGATIF' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600');
+
+        const photoThumb = b.fotoData
+          ? `<div class="pt-1">
+               <img src="${b.fotoData}" alt="Bukti ${escapeHtml(b.namaBayi)}" class="w-full h-24 object-cover rounded-xl border border-slate-200/80" />
+             </div>`
+          : '';
+
+        return `
+          <div class="bg-white/95 rounded-2xl border border-slate-100 shadow-sm p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h4 class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(b.namaBayi)}</h4>
+                <p class="text-[11px] text-slate-500 truncate">Ibu: ${escapeHtml(b.namaIbu)} • Lahir: ${escapeHtml(formatShortDate(b.tglLahir))}</p>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="openBayiForm('${safeId}')" class="px-2.5 py-1 rounded-xl bg-kemenkes-tealLight hover:bg-kemenkes-teal hover:text-white text-kemenkes-tealDark text-[10px] font-bold transition">
+                  Edit Lab
+                </button>
+                <button onclick="confirmDeleteBayi('${safeId}')" class="w-7 h-7 rounded-xl hover:bg-rose-50 text-rose-500 text-xs font-bold flex items-center justify-center transition" title="Hapus">
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold ${hbsagBadge}">
+                HBsAg: ${escapeHtml(b.hasilHbsag)}
+              </span>
+              <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold ${antihbsBadge}">
+                Anti-HBs: ${escapeHtml(b.hasilAntihbs)}
+              </span>
+            </div>
+
+            <div class="text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-xl">
+              ${escapeHtml(b.uraian)}
+            </div>
+
+            ${photoThumb}
+
+            <div class="flex items-center justify-between text-[10px] text-slate-400">
+              <span>Periksa Anti-HBs: ${escapeHtml(formatShortDate(b.tglAntihbs))}</span>
+              <span>RT/RW: ${escapeHtml(b.rtRw)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function validateNikInput(inputId, counterId) {
+      const raw = document.getElementById(inputId).value.replace(/\D/g, '');
+      document.getElementById(inputId).value = raw;
+      const counter = document.getElementById(counterId);
+      counter.textContent = `${raw.length}/16 digit`;
+      if (raw.length === 16) {
+        counter.className = 'text-[11px] font-extrabold text-emerald-600';
+      } else {
+        counter.className = 'text-[11px] font-extrabold text-amber-600';
+      }
+    }
+
+    function calculateHPL() {
+      const hphtVal = document.getElementById('fHbigHpht').value;
+      if (!hphtVal) return;
+      const d = new Date(hphtVal + 'T00:00:00');
+      if (isNaN(d.getTime())) return;
+      d.setDate(d.getDate() + 280);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      document.getElementById('fHbigTp').value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    function syncSuntikDate() {
+      const bersalinVal = document.getElementById('fHbigTglBersalin').value;
+      const suntikEl = document.getElementById('fHbigTglSuntik');
+      if (bersalinVal && !suntikEl.value) {
+        suntikEl.value = bersalinVal;
+      }
+    }
+
+    function fillHbigUraian(text) {
+      document.getElementById('fHbigUraian').value = text;
+    }
+
+    function openHbigForm(editId = null) {
+      const form = document.getElementById('hbigForm');
+      form.reset();
+      clearPhotoSelection('hbig');
+      clearKtpOcrState();
+      document.getElementById('hbigEditId').value = editId || '';
+
+      if (editId) {
+        const item = hbigList.find(h => h.id === editId);
+        document.getElementById('hbigFormTitle').textContent = `Edit Data (${item.id})`;
+        document.getElementById('fHbigTglTriple').value = item.tglTriple;
+        document.getElementById('fHbigNama').value = item.nama;
+        document.getElementById('fHbigNik').value = item.nik;
+        document.getElementById('fHbigTlp').value = item.tlp === '-' ? '' : item.tlp;
+        document.getElementById('fHbigFaskes').value = item.faskes === '-' ? '' : item.faskes;
+        document.getElementById('fHbigAlamat').value = item.alamat;
+        document.getElementById('fHbigRt').value = item.rt;
+        document.getElementById('fHbigRw').value = item.rw;
+        document.getElementById('fHbigHpht').value = item.hpht;
+        document.getElementById('fHbigTp').value = item.tp;
+        document.getElementById('fHbigTglBersalin').value = item.tglBersalin;
+        document.getElementById('fHbigTglSuntik').value = item.tglSuntik;
+        document.getElementById('fHbigUraian').value = item.uraian;
+        if (item.fotoData) {
+          setPhotoState('hbig', item.fotoNama || 'Foto Bukti HBIG', item.fotoData);
+        }
+      } else {
+        document.getElementById('hbigFormTitle').textContent = 'Tambah Penerima HBIG Baru';
+      }
+
+      validateNikInput('fHbigNik', 'nikIbuCounter');
+      document.getElementById('hbigFormBackdrop').classList.remove('hidden');
+    }
+
+    function closeHbigForm() {
+      document.getElementById('hbigFormBackdrop').classList.add('hidden');
+    }
+
+    function saveHbigForm(e) {
+      e.preventDefault();
+      const nik = document.getElementById('fHbigNik').value.trim();
+      if (nik.length !== 16) {
+        showToast('NIK Ibu harus tepat 16 digit angka!', '⚠️');
+        return;
+      }
+
+      const editId = document.getElementById('hbigEditId').value;
+      const existingItem = editId ? hbigList.find(h => h.id === editId) : null;
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      const payload = {
+        id: editId || `HBIG-${Math.random().toString(16).substring(2, 10).toUpperCase()}`,
+        tglInput: existingItem ? existingItem.tglInput : todayIso,
+        tglTriple: document.getElementById('fHbigTglTriple').value,
+        nama: document.getElementById('fHbigNama').value.trim().toUpperCase(),
+        nik: nik,
+        tlp: document.getElementById('fHbigTlp').value.trim() || '-',
+        faskes: document.getElementById('fHbigFaskes').value.trim().toUpperCase() || '-',
+        alamat: document.getElementById('fHbigAlamat').value.trim().toUpperCase() || 'KALIABANG TENGAH',
+        rt: document.getElementById('fHbigRt').value.trim().padStart(3, '0'),
+        rw: document.getElementById('fHbigRw').value.trim().padStart(3, '0'),
+        hpht: document.getElementById('fHbigHpht').value,
+        tp: document.getElementById('fHbigTp').value,
+        tglBersalin: document.getElementById('fHbigTglBersalin').value,
+        tglSuntik: document.getElementById('fHbigTglSuntik').value,
+        uraian: document.getElementById('fHbigUraian').value.trim() || 'Sudah terima vaksin HBIG.',
+        fotoNama: formPhotoState.hbig.nama || '',
+        fotoData: formPhotoState.hbig.data || ''
+      };
+
+      if (editId) {
+        const idx = hbigList.findIndex(h => h.id === editId);
+        if (idx !== -1) hbigList[idx] = payload;
+        showToast('Data HBIG diperbarui & dikirim ke Sheets!', '✓');
+      } else {
+        hbigList.unshift(payload);
+        showToast('Data HBIG ditambahkan & dikirim ke Sheets!', '✓');
+      }
+
+      persistState();
+      closeHbigForm();
+      refreshAllViews();
+      pushToGoogleSheets(false);
+    }
+
+    function filterBayiIbuLookup() {
+      const q = (document.getElementById('fBayiCariIbu')?.value || '').trim().toLowerCase();
+      const box = document.getElementById('bayiIbuLookupResults');
+      if (!box) return;
+
+      const matches = hbigList.filter(h => {
+        return !q ||
+          h.nama.toLowerCase().includes(q) ||
+          h.nik.toLowerCase().includes(q) ||
+          h.alamat.toLowerCase().includes(q);
+      }).slice(0, 8);
+
+      if (matches.length === 0) {
+        box.innerHTML = `<div class="px-3 py-2.5 text-[11px] text-slate-400">Data ibu tidak ditemukan di daftar Penerima HBIG.</div>`;
+        box.classList.remove('hidden');
+        return;
+      }
+
+      box.innerHTML = matches.map(h => {
+        const safeId = escapeHtml(h.id);
+        return `
+          <button type="button" onclick="selectIbuForBayi('${safeId}')" class="w-full text-left px-3 py-2 hover:bg-kemenkes-tealLight/60 transition flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(h.nama)}</div>
+              <div class="text-[10px] font-mono text-slate-500 truncate">NIK: ${escapeHtml(h.nik)} • ${escapeHtml(h.alamat)} RT ${escapeHtml(h.rt)}/RW ${escapeHtml(h.rw)}</div>
+            </div>
+            <span class="text-[10px] font-bold text-kemenkes-tealDark shrink-0">Pilih →</span>
+          </button>
+        `;
+      }).join('');
+      box.classList.remove('hidden');
+    }
+
+    function selectIbuForBayi(hbigId) {
+      const ibu = hbigList.find(h => h.id === hbigId);
+      if (!ibu) return;
+      document.getElementById('fBayiCariIbu').value = `${ibu.nama} (${ibu.nik})`;
+      document.getElementById('fBayiIbu').value = ibu.nama;
+      document.getElementById('fBayiAlamat').value = ibu.alamat || '';
+      document.getElementById('fBayiRtRw').value = `${ibu.rt || '001'}/${ibu.rw || '004'}`;
+      if (ibu.tglSuntik) document.getElementById('fBayiTglHbig').value = ibu.tglSuntik;
+      if (ibu.tglBersalin && !document.getElementById('fBayiTglLahir').value) {
+        document.getElementById('fBayiTglLahir').value = ibu.tglBersalin;
+      }
+      document.getElementById('bayiIbuLookupResults').classList.add('hidden');
+      showToast(`Data ibu "${ibu.nama}" otomatis terisi.`, '✓');
+    }
+
+    document.addEventListener('click', function (e) {
+      const lookupBox = document.getElementById('bayiIbuLookupBox');
+      const resultsBox = document.getElementById('bayiIbuLookupResults');
+      if (lookupBox && resultsBox && !lookupBox.contains(e.target)) {
+        resultsBox.classList.add('hidden');
+      }
     });
-    return { ok: true };
-  } catch (err) {
-    console.warn('Gagal kirim ke Apps Script:', err);
-    return { ok: false, error: err };
-  }
-}
 
-/**
- * Menarik data terbaru dari Google Spreadsheet via Apps Script (doGet).
- */
-async function pullFromAppsScript() {
-  const url = getAppsScriptUrl();
-  if (!url) return { ok: false, offlineOnly: true };
+    function openBayiForm(editId = null, prefillIbu = null) {
+      const form = document.getElementById('bayiForm');
+      const lookupBox = document.getElementById('bayiIbuLookupBox');
+      form.reset();
+      clearPhotoSelection('bayi');
+      document.getElementById('bayiEditId').value = editId || '';
 
-  const sep = url.includes('?') ? '&' : '?';
-  const res = await fetch(`${url}${sep}action=syncAll&_t=${Date.now()}`, {
-    method: 'GET',
-    cache: 'no-store'
-  });
+      if (editId) {
+        if (lookupBox) lookupBox.classList.add('hidden');
+        const b = bayiList.find(item => item.id === editId);
+        document.getElementById('bayiFormTitle').textContent = `Edit Hasil Lab Bayi`;
+        document.getElementById('fBayiNama').value = b.namaBayi;
+        document.getElementById('fBayiIbu').value = b.namaIbu;
+        document.getElementById('fBayiNik').value = b.nikBayi === '-' ? '' : b.nikBayi;
+        document.getElementById('fBayiAlamat').value = b.alamat;
+        document.getElementById('fBayiRtRw').value = b.rtRw;
+        document.getElementById('fBayiTglLahir').value = b.tglLahir;
+        document.getElementById('fBayiTglHbig').value = b.tglHbig;
+        document.getElementById('fBayiTglHbsag').value = b.tglHbsag;
+        document.getElementById('fBayiHasilHbsag').value = b.hasilHbsag;
+        document.getElementById('fBayiTglAntihbs').value = b.tglAntihbs;
+        document.getElementById('fBayiHasilAntihbs').value = b.hasilAntihbs;
+        document.getElementById('fBayiUraian').value = b.uraian;
+        if (b.fotoData) {
+          setPhotoState('bayi', b.fotoNama || 'Foto Bukti Bayi', b.fotoData);
+        }
+      } else {
+        if (lookupBox) lookupBox.classList.remove('hidden');
+        clearBayiOcrStatus();
+        document.getElementById('bayiFormTitle').textContent = 'Tambah Pemantauan Bayi Baru';
+        if (prefillIbu) {
+          document.getElementById('fBayiCariIbu').value = `${prefillIbu.nama} (${prefillIbu.nik})`;
+          document.getElementById('fBayiIbu').value = prefillIbu.nama;
+          document.getElementById('fBayiAlamat').value = prefillIbu.alamat;
+          document.getElementById('fBayiRtRw').value = `${prefillIbu.rt}/${prefillIbu.rw}`;
+          document.getElementById('fBayiTglHbig').value = prefillIbu.tglSuntik;
+          document.getElementById('fBayiTglLahir').value = prefillIbu.tglBersalin;
+        }
+      }
 
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status}`);
-  }
+      validateNikInput('fBayiNik', 'nikBayiCounter');
+      document.getElementById('bayiFormBackdrop').classList.remove('hidden');
+    }
 
-  const json = await res.json();
-  if (!json.ok) {
-    throw new Error(json.error || 'Respon Apps Script tidak valid');
-  }
+    function closeBayiForm() {
+      document.getElementById('bayiFormBackdrop').classList.add('hidden');
+    }
 
-  if (Array.isArray(json.hbig) && json.hbig.length > 0) {
-    hbigList = json.hbig;
-  }
-  if (Array.isArray(json.bayi) && json.bayi.length > 0) {
-    bayiList = json.bayi;
-  }
-  if (Array.isArray(json.users) && json.users.length > 0) {
-    usersList = json.users;
-    persistUsers();
-  }
-  persistState();
-  return { ok: true, syncedAt: json.syncedAt };
-}
+    function transferToBayiForm(hbigId) {
+      const ibu = hbigList.find(h => h.id === hbigId);
+      if (!ibu) return;
+      switchTab('bayi');
+      openBayiForm(null, ibu);
+    }
 
-/**
- * Sinkronisasi dua arah: kirim data lokal terbaru lalu tarik data terbaru dari Spreadsheet.
- */
-async function runFullSheetSync(silent = false) {
-  const url = getAppsScriptUrl();
-  if (!url) {
-    if (!silent) showToast('Mode lokal aktif. Atur URL Apps Script di ikon ⚙️ untuk sinkron Spreadsheet.', 'ℹ️');
-    return;
-  }
+    function autoSuggestBayiUraian() {
+      const hasil = document.getElementById('fBayiHasilAntihbs').value;
+      const uraianEl = document.getElementById('fBayiUraian');
+      if (hasil === 'POSITIF') {
+        uraianEl.value = 'Antibodi Hepatitis B sudah terbentuk';
+      } else if (hasil === 'NEGATIF') {
+        uraianEl.value = 'Antibodi belum terbentuk';
+      }
+    }
 
-  await pushToAppsScript('saveAll');
-  const pulled = await pullFromAppsScript();
-  refreshAllViews();
-  if (!silent) {
-    showToast('Tersinkron otomatis dengan Google Spreadsheet!', '☁️');
-  }
-  return pulled;
-}
+    function saveBayiForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('bayiEditId').value;
+      const nikRaw = document.getElementById('fBayiNik').value.trim();
+
+      const payload = {
+        id: editId || `BAYI-${Math.random().toString(16).substring(2, 10).toUpperCase()}`,
+        namaBayi: document.getElementById('fBayiNama').value.trim().toUpperCase(),
+        namaIbu: document.getElementById('fBayiIbu').value.trim().toUpperCase(),
+        nikBayi: nikRaw || '-',
+        alamat: document.getElementById('fBayiAlamat').value.trim().toUpperCase() || 'KALIABANG TENGAH',
+        rtRw: document.getElementById('fBayiRtRw').value.trim() || '001/004',
+        tglLahir: document.getElementById('fBayiTglLahir').value,
+        tglHbig: document.getElementById('fBayiTglHbig').value,
+        tglHbsag: document.getElementById('fBayiTglHbsag').value,
+        hasilHbsag: document.getElementById('fBayiHasilHbsag').value,
+        tglAntihbs: document.getElementById('fBayiTglAntihbs').value,
+        hasilAntihbs: document.getElementById('fBayiHasilAntihbs').value,
+        uraian: document.getElementById('fBayiUraian').value.trim() || 'Dalam pemantauan',
+        fotoNama: formPhotoState.bayi.nama || '',
+        fotoData: formPhotoState.bayi.data || ''
+      };
+
+      if (editId) {
+        const idx = bayiList.findIndex(b => b.id === editId);
+        if (idx !== -1) bayiList[idx] = payload;
+        showToast('Hasil bayi diperbarui & dikirim ke Sheets!', '✓');
+      } else {
+        bayiList.unshift(payload);
+        showToast('Data bayi ditambahkan & dikirim ke Sheets!', '✓');
+      }
+
+      persistState();
+      closeBayiForm();
+      refreshAllViews();
+      pushToGoogleSheets(false);
+    }
+
+    function updateAndroidClock() {
+      const el = document.getElementById('androidClock');
+      if (!el) return;
+      const now = new Date();
+      el.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    // Inisialisasi Awal Aplikasi
+    renderSafeLogo('loginLogoContainer', 'logo_kota_bekasi.png', 54, 62);
+    renderSafeLogo('headerLogoContainer', 'logo_kota_bekasi.png', 24, 28);
+    setStatusBarTheme(false);
+    updateAndroidClock();
+    setInterval(updateAndroidClock, 30000);
+    refreshAllViews();
+
+    // Otomatis sinkronisasi dengan Google Sheets saat aplikasi dibuka
+    pullFromGoogleSheets(false);
+  </script>
+</body>
+</html>
