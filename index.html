@@ -1431,39 +1431,23 @@
     }
 
     function handlePhotoSelected(event, scope) {
-      try {
-        const file = event.target?.files?.[0];
-        if (!file) return;
+  const input = event.target;
+  const file = input && input.files && input.files[0];
+  if (!file) return;
 
-        if (file.type && !file.type.startsWith('image/')) {
-          showToast('Pilih file gambar yang valid.', '⚠️');
-          event.target.value = '';
-          return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = async function (e) {
-          try {
-            const rawData = String(e.target?.result || '');
-            if (!rawData) {
-              showToast('Gambar kosong, silakan coba ambil foto lagi.', '⚠️');
-              return;
-            }
-            const compressed = await compressPhotoForStorage(rawData, 900, 0.72);
-            setPhotoState(scope, file.name || `bukti_${scope}.jpg`, compressed);
-            showToast('Foto bukti masuk ke form & siap disimpan!', '📷');
-          } catch (_innerErr) {
-            showToast('Gagal memproses foto bukti.', '⚠️');
-          }
-        };
-        reader.onerror = function () {
-          showToast('Gagal membaca file foto.', '⚠️');
-        };
-        reader.readAsDataURL(file);
-      } catch (_err) {
-        showToast('Terjadi kendala saat memilih foto.', '⚠️');
-      }
+  const reader = new FileReader();
+  reader.onload = async function (e) {
+    const rawData = String(e.target && e.target.result ? e.target.result : '');
+    if (!rawData) {
+      showToast('Gambar kosong, coba potret ulang.', '⚠️');
+      return;
     }
+    const compressed = await compressPhotoForStorage(rawData, 900, 0.72);
+    setPhotoState(scope, file.name || `bukti_${scope}.jpg`, compressed);
+    showToast('Foto berhasil dimasukkan ke form!', '📷');
+  };
+  reader.readAsDataURL(file);
+}
 
     function setPhotoState(scope, fileName, dataUrl) {
       if (!formPhotoState[scope]) return;
