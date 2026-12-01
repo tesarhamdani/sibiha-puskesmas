@@ -198,11 +198,12 @@
           <text x="315" y="235" fill="#00A99D" fill-opacity="0.28" font-size="20" font-weight="700">+</text>
         </svg>
 
-        <!-- SVG Cadangan Logo Kota Bekasi -->
+        <!-- Master SVG Logo Kota Bekasi (digunakan konsisten di Login, Header & Kop PDF) -->
         <div class="hidden">
-          <svg id="fallbackBekasiKopSvg" style="width:54px;height:62px;flex-shrink:0;" viewBox="0 0 120 136" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg id="masterBekasiLogoSvg" style="width:54px;height:62px;flex-shrink:0;" viewBox="0 0 120 136" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M18 12C42 12 52 5 60 3C68 5 78 12 102 12V74C102 98 82 114 60 122C38 114 18 98 18 74V12Z" fill="#16A34A" stroke="#FACC15" stroke-width="5"/>
             <rect x="20" y="78" width="80" height="34" fill="#0EA5E9"/>
+            <path d="M22 92C36 87 48 97 60 92C72 87 84 97 98 92" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.7"/>
             <rect x="52" y="24" width="16" height="54" rx="2" fill="#FFFFFF"/>
             <rect x="44" y="32" width="6" height="46" fill="#F8FAFC"/>
             <rect x="70" y="32" width="6" height="46" fill="#F8FAFC"/>
@@ -217,10 +218,6 @@
           <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">SIBIHA</h1>
           <p class="text-xs font-semibold text-kemenkes-tealDark mt-0.5">Sistem Informasi Bayi dan HBIG</p>
           <p class="text-[11px] text-slate-600 mt-1">UPTD Puskesmas Kaliabang Tengah • Kota Bekasi</p>
-          <div id="loginCloudBadge" class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 border border-emerald-200 text-[10px] font-bold text-emerald-700 shadow-2xs">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span id="loginCloudStatusText">Terhubung Google Sheets</span>
-          </div>
         </div>
 
         <!-- Form Login -->
@@ -306,10 +303,7 @@
               <div id="headerLogoContainer" class="w-8 h-9 rounded-[11px] bg-white flex items-center justify-center p-1"></div>
             </div>
             <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <h2 class="text-sm font-extrabold text-white tracking-tight">SIBIHA</h2>
-                <span id="headerSyncPill" class="px-1.5 py-0.2 rounded bg-emerald-400/25 border border-emerald-200/40 text-[9px] font-extrabold text-emerald-100">AUTO</span>
-              </div>
+              <h2 class="text-sm font-extrabold text-white tracking-tight">SIBIHA</h2>
               <p id="headerUserName" class="text-[11px] font-extrabold text-amber-200 truncate mt-0.5">UPTD PKM KALIABANG</p>
             </div>
           </div>
@@ -967,7 +961,7 @@
               <button onclick="closeRekapPdfModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold">✕</button>
             </div>
           </div>
-          <div id="pdfPreviewContent" class="p-4 overflow-y-auto no-scrollbar bg-slate-100/80 text-xs"></div>
+          <div id="pdfPreviewContent" class="p-3 overflow-y-auto no-scrollbar bg-slate-100/80 text-xs"></div>
           <div class="p-4 border-t border-slate-100 bg-white flex gap-2 shrink-0">
             <button onclick="closeRekapPdfModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Tutup</button>
             <button onclick="printRekapPdf()" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm">🖨️ Cetak / Simpan PDF</button>
@@ -1041,33 +1035,34 @@
         .replace(/'/g, '&#39;');
     }
 
-    function renderSafeLogo(containerId, imgSrc, widthPx, heightPx) {
-      const container = document.getElementById(containerId);
-      const fallbackSvg = document.getElementById('fallbackBekasiKopSvg');
-      if (!container) return;
-
-      const svgClone = fallbackSvg ? fallbackSvg.cloneNode(true) : null;
-      if (svgClone) {
-        svgClone.removeAttribute('id');
-        svgClone.style.width = `${widthPx}px`;
-        svgClone.style.height = `${heightPx}px`;
+    function createBekasiLogoMarkup(widthPx = 54, heightPx = 62) {
+      const masterSvg = document.getElementById('masterBekasiLogoSvg');
+      if (masterSvg) {
+        const clone = masterSvg.cloneNode(true);
+        clone.removeAttribute('id');
+        clone.style.width = `${widthPx}px`;
+        clone.style.height = `${heightPx}px`;
+        return clone.outerHTML;
       }
+      return `
+        <svg style="width:${widthPx}px;height:${heightPx}px;flex-shrink:0;" viewBox="0 0 120 136" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 12C42 12 52 5 60 3C68 5 78 12 102 12V74C102 98 82 114 60 122C38 114 18 98 18 74V12Z" fill="#16A34A" stroke="#FACC15" stroke-width="5"/>
+          <rect x="20" y="78" width="80" height="34" fill="#0EA5E9"/>
+          <path d="M22 92C36 87 48 97 60 92C72 87 84 97 98 92" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.7"/>
+          <rect x="52" y="24" width="16" height="54" rx="2" fill="#FFFFFF"/>
+          <rect x="44" y="32" width="6" height="46" fill="#F8FAFC"/>
+          <rect x="70" y="32" width="6" height="46" fill="#F8FAFC"/>
+          <path d="M10 112L60 132L110 112L102 122L60 135L18 122L10 112Z" fill="#DC2626"/>
+          <rect x="26" y="114" width="68" height="12" rx="3" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+          <text x="60" y="123" text-anchor="middle" font-size="7.5" font-weight="800" fill="#0F172A">KOTA PATRIOT</text>
+        </svg>
+      `;
+    }
 
-      const img = document.createElement('img');
-      img.src = imgSrc;
-      img.alt = 'Logo Kota Bekasi';
-      img.style.width = `${widthPx}px`;
-      img.style.height = `${heightPx}px`;
-      img.className = 'object-contain';
-      img.onerror = function () {
-        if (svgClone) {
-          container.innerHTML = '';
-          container.appendChild(svgClone);
-        }
-      };
-
-      container.innerHTML = '';
-      container.appendChild(img);
+    function renderLogoSlot(containerId, widthPx, heightPx) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = createBekasiLogoMarkup(widthPx, heightPx);
     }
 
     const INITIAL_USERS_DATA = [
@@ -1145,32 +1140,13 @@
     // =========================================================================
     // SINKRONISASI OTOMATIS & MANUAL DENGAN GOOGLE APPS SCRIPT / SHEETS
     // =========================================================================
-    function updateSyncVisualIndicator(state, customText = '') {
+    function updateSyncVisualIndicator(state) {
       const icon = document.getElementById('syncIcon');
-      const pill = document.getElementById('headerSyncPill');
-      const loginText = document.getElementById('loginCloudStatusText');
-
+      if (!icon) return;
       if (state === 'syncing') {
-        if (icon) icon.classList.add('animate-spin');
-        if (pill) {
-          pill.textContent = 'SYNC...';
-          pill.className = 'px-1.5 py-0.2 rounded bg-amber-400/30 border border-amber-200/50 text-[9px] font-extrabold text-amber-100';
-        }
-        if (loginText) loginText.textContent = customText || 'Menyinkronkan Google Sheets...';
-      } else if (state === 'success') {
-        if (icon) icon.classList.remove('animate-spin');
-        if (pill) {
-          pill.textContent = 'SHEETS OK';
-          pill.className = 'px-1.5 py-0.2 rounded bg-emerald-400/25 border border-emerald-200/40 text-[9px] font-extrabold text-emerald-100';
-        }
-        if (loginText) loginText.textContent = customText || 'Terhubung Google Sheets';
-      } else if (state === 'offline') {
-        if (icon) icon.classList.remove('animate-spin');
-        if (pill) {
-          pill.textContent = 'LOKAL';
-          pill.className = 'px-1.5 py-0.2 rounded bg-rose-400/30 border border-rose-200/40 text-[9px] font-extrabold text-rose-100';
-        }
-        if (loginText) loginText.textContent = customText || 'Mode Offline (Cache Lokal)';
+        icon.classList.add('animate-spin');
+      } else {
+        icon.classList.remove('animate-spin');
       }
     }
 
@@ -1225,7 +1201,7 @@
       }
 
       isSyncingNow = true;
-      updateSyncVisualIndicator('syncing', 'Memuat data dari Google Sheets...');
+      updateSyncVisualIndicator('syncing');
 
       try {
         const sep = syncEndpointUrl.includes('?') ? '&' : '?';
@@ -1254,7 +1230,6 @@
             updatedSomething = true;
           }
 
-          // Jika Sheets masih kosong saat pertama kali dibuat, kirim data awal ke Sheets
           if (Array.isArray(data.hbig) && data.hbig.length === 0 && hbigList.length > 0) {
             await pushToGoogleSheets(false);
           } else if (updatedSomething) {
@@ -1262,7 +1237,7 @@
             refreshAllViews();
           }
 
-          updateSyncVisualIndicator('success', 'Data Google Sheets Terbaru');
+          updateSyncVisualIndicator('success');
           if (showNotification) {
             showToast('Data terbaru berhasil dimuat dari Google Sheets!', '☁️');
           }
@@ -1271,7 +1246,7 @@
           throw new Error(data?.message || 'Respons tidak valid');
         }
       } catch (err) {
-        updateSyncVisualIndicator('offline', 'Mode Offline / Gunakan Data Lokal');
+        updateSyncVisualIndicator('offline');
         if (showNotification) {
           showToast('Tidak dapat menarik data dari Sheets (cek koneksi/URL).', '⚠️');
         }
@@ -1459,7 +1434,6 @@
       switchTab('dashboard');
       showToast(`Selamat datang, ${greetLabel}!`, '👋');
 
-      // Otomatis tarik pembaruan terbaru dari Google Sheets saat masuk
       pullFromGoogleSheets(false);
     }
 
@@ -1598,7 +1572,6 @@
     }
 
     async function recognizeTextWithCloudOrFallback(dataUrl, onProgress) {
-      // 1. Prioritas Utama: API OCR.space menggunakan API Key Anda
       if (ocrApiKey) {
         try {
           if (onProgress) onProgress(35, 'Mengoptimalkan foto KTP...');
@@ -1636,7 +1609,6 @@
         }
       }
 
-      // 2. Fallback: Tesseract.js Offline/Browser
       if (typeof window.Tesseract !== 'undefined') {
         const worker = await window.Tesseract.createWorker('ind+eng', 1, {
           logger: (m) => {
@@ -2132,21 +2104,14 @@
 
     function buildKopPuskesmasHtml() {
       return `
-        <div style="display:flex;align-items:center;gap:16px;padding:4px 6px 10px 6px;border-bottom:3px double #0f172a;">
-          <svg style="width:52px;height:60px;flex-shrink:0;" viewBox="0 0 120 136" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M18 12C42 12 52 5 60 3C68 5 78 12 102 12V74C102 98 82 114 60 122C38 114 18 98 18 74V12Z" fill="#16A34A" stroke="#FACC15" stroke-width="5"/>
-            <rect x="20" y="78" width="80" height="34" fill="#0EA5E9"/>
-            <rect x="52" y="24" width="16" height="54" rx="2" fill="#FFFFFF"/>
-            <path d="M10 112L60 132L110 112L102 122L60 135L18 122L10 112Z" fill="#DC2626"/>
-            <rect x="26" y="114" width="68" height="12" rx="3" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
-            <text x="60" y="123" text-anchor="middle" font-size="7.5" font-weight="800" fill="#0F172A">KOTA PATRIOT</text>
-          </svg>
+        <div style="display:flex;align-items:center;gap:12px;padding:4px 4px 10px 4px;border-bottom:3px double #0f172a;">
+          ${createBekasiLogoMarkup(52, 60)}
           <div style="flex:1;text-align:center;color:#0f172a;line-height:1.25;">
-            <div style="font-size:11.5px;font-weight:800;">PEMERINTAH KOTA BEKASI</div>
-            <div style="font-size:12.5px;font-weight:800;">DINAS KESEHATAN</div>
-            <div style="font-size:13.5px;font-weight:900;margin-top:1px;">UPTD PUSKESMAS KALIABANG TENGAH</div>
-            <div style="font-size:9px;color:#334155;margin-top:3px;">Jalan Mawar Indah Blok A2 No.2, Kelurahan Kaliabang Tengah, Bekasi Utara</div>
-            <div style="font-size:9px;color:#334155;">Bekasi 17125, Telepon : 021 – 88970618, Pos-el : pkm.kaliabangtengah@gmail.com</div>
+            <div style="font-size:10.5px;font-weight:800;">PEMERINTAH KOTA BEKASI</div>
+            <div style="font-size:11.5px;font-weight:800;">DINAS KESEHATAN</div>
+            <div style="font-size:12.5px;font-weight:900;margin-top:1px;">UPTD PUSKESMAS KALIABANG TENGAH</div>
+            <div style="font-size:8.5px;color:#334155;margin-top:3px;">Jalan Mawar Indah Blok A2 No.2, Kelurahan Kaliabang Tengah, Bekasi Utara</div>
+            <div style="font-size:8.5px;color:#334155;">Bekasi 17125, Telepon : 021 – 88970618, Pos-el : pkm.kaliabangtengah@gmail.com</div>
           </div>
         </div>
       `;
@@ -2155,68 +2120,68 @@
     function buildRekapTableHtml() {
       const hbigRows = hbigList.map((h, idx) => `
         <tr>
-          <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">${idx + 1}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 6px;font-weight:700;">${escapeHtml(h.nama)}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 6px;font-family:monospace;">${escapeHtml(h.nik)}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(h.alamat)} RT ${escapeHtml(h.rt)}/RW ${escapeHtml(h.rw)}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(h.faskes || '-')}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(formatShortDate(h.tglSuntik))}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 5px;text-align:center;">${idx + 1}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 5px;font-weight:700;word-break:break-word;">${escapeHtml(h.nama)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 5px;font-family:monospace;word-break:break-all;">${escapeHtml(h.nik)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 5px;word-break:break-word;">${escapeHtml(h.alamat)} RT ${escapeHtml(h.rt)}/RW ${escapeHtml(h.rw)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 5px;word-break:break-word;">${escapeHtml(h.faskes || '-')}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 5px;">${escapeHtml(formatShortDate(h.tglSuntik))}</td>
         </tr>
       `).join('');
 
       const bayiRows = bayiList.map((b, idx) => `
         <tr>
-          <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">${idx + 1}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 6px;font-weight:700;">${escapeHtml(b.namaBayi)}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(b.namaIbu)}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">${escapeHtml(b.hasilHbsag)}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">${escapeHtml(b.hasilAntihbs)}</td>
-          <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(b.uraian)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 5px;text-align:center;">${idx + 1}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 5px;font-weight:700;word-break:break-word;">${escapeHtml(b.namaBayi)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 5px;word-break:break-word;">${escapeHtml(b.namaIbu)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 5px;text-align:center;">${escapeHtml(b.hasilHbsag)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 5px;text-align:center;">${escapeHtml(b.hasilAntihbs)}</td>
+          <td style="border:1px solid #cbd5e1;padding:4px 5px;word-break:break-word;">${escapeHtml(b.uraian)}</td>
         </tr>
       `).join('');
 
       return `
         <div style="margin-top:10px;">
-          <div style="text-align:center;font-weight:800;font-size:11px;margin-bottom:8px;text-transform:uppercase;">
+          <div style="text-align:center;font-weight:800;font-size:10.5px;margin-bottom:8px;text-transform:uppercase;">
             REKAPITULASI DATA PENERIMA HBIG &amp; PEMANTAUAN BAYI (9–18 BULAN)
           </div>
-          <div style="font-weight:700;font-size:10px;margin-bottom:4px;">A. Data Penerima HBIG (${hbigList.length} Data)</div>
-          <table style="width:100%;border-collapse:collapse;font-size:9px;margin-bottom:10px;">
+          <div style="font-weight:700;font-size:9.5px;margin-bottom:4px;">A. Data Penerima HBIG (${hbigList.length} Data)</div>
+          <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:8.5px;margin-bottom:10px;">
             <thead>
               <tr style="background:#f1f5f9;">
-                <th style="border:1px solid #cbd5e1;padding:4px 6px;">No</th>
-                <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left;">Nama Ibu</th>
-                <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left;">NIK</th>
-                <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left;">Alamat</th>
-                <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left;">Faskes</th>
-                <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left;">Tgl HBIG</th>
+                <th style="width:7%;border:1px solid #cbd5e1;padding:4px 4px;">No</th>
+                <th style="width:20%;border:1px solid #cbd5e1;padding:4px 4px;text-align:left;">Nama Ibu</th>
+                <th style="width:21%;border:1px solid #cbd5e1;padding:4px 4px;text-align:left;">NIK</th>
+                <th style="width:23%;border:1px solid #cbd5e1;padding:4px 4px;text-align:left;">Alamat</th>
+                <th style="width:15%;border:1px solid #cbd5e1;padding:4px 4px;text-align:left;">Faskes</th>
+                <th style="width:14%;border:1px solid #cbd5e1;padding:4px 4px;text-align:left;">Tgl HBIG</th>
               </tr>
             </thead>
             <tbody>${hbigRows}</tbody>
           </table>
 
-          <div style="font-weight:700;font-size:10px;margin-bottom:4px;">B. Pemantauan Bayi Usia 9–18 Bulan (${bayiList.length} Data)</div>
-          <table style="width:100%;border-collapse:collapse;font-size:9px;">
+          <div style="font-weight:700;font-size:9.5px;margin-bottom:4px;">B. Pemantauan Bayi Usia 9–18 Bulan (${bayiList.length} Data)</div>
+          <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:8.5px;">
             <thead>
               <tr style="background:#f1f5f9;">
-                <th style="border:1px solid #cbd5e1;padding:4px 6px;">No</th>
-                <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left;">Nama Bayi</th>
-                <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left;">Nama Ibu</th>
-                <th style="border:1px solid #cbd5e1;padding:4px 6px;">HBsAg</th>
-                <th style="border:1px solid #cbd5e1;padding:4px 6px;">Anti-HBs</th>
-                <th style="border:1px solid #cbd5e1;padding:4px 6px;text-align:left;">Keterangan</th>
+                <th style="width:7%;border:1px solid #cbd5e1;padding:4px 4px;">No</th>
+                <th style="width:22%;border:1px solid #cbd5e1;padding:4px 4px;text-align:left;">Nama Bayi</th>
+                <th style="width:20%;border:1px solid #cbd5e1;padding:4px 4px;text-align:left;">Nama Ibu</th>
+                <th style="width:13%;border:1px solid #cbd5e1;padding:4px 4px;">HBsAg</th>
+                <th style="width:14%;border:1px solid #cbd5e1;padding:4px 4px;">Anti-HBs</th>
+                <th style="width:24%;border:1px solid #cbd5e1;padding:4px 4px;text-align:left;">Keterangan</th>
               </tr>
             </thead>
             <tbody>${bayiRows}</tbody>
           </table>
 
-          <div style="margin-top:24px;display:flex;justify-content:flex-end;">
-            <div style="width:220px;text-align:center;color:#0f172a;font-size:9.5px;line-height:1.45;">
+          <div style="margin-top:20px;display:flex;justify-content:flex-end;">
+            <div style="width:200px;text-align:center;color:#0f172a;font-size:9px;line-height:1.45;">
               <div>Pembuat Laporan</div>
               <div>Tanda Tangan &amp; Nama Jelas</div>
-              <div style="height:50px;"></div>
+              <div style="height:44px;"></div>
               <div style="font-weight:700;text-decoration:underline;">Marselena Dwi Putri, S.Tr.Keb</div>
-              <div style="font-size:9px;">NIP. 199603212025212035</div>
+              <div style="font-size:8.5px;">NIP. 199603212025212035</div>
             </div>
           </div>
         </div>
@@ -2225,7 +2190,7 @@
 
     function openRekapPdfModal() {
       document.getElementById('pdfPreviewContent').innerHTML = `
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm text-slate-900">
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm text-slate-900 overflow-x-hidden">
           ${buildKopPuskesmasHtml()}
           ${buildRekapTableHtml()}
         </div>
@@ -3010,8 +2975,8 @@ Mohon konfirmasi kehadiran atau datang ke Puskesmas sesuai jadwal. Terima kasih.
     }
 
     // Inisialisasi Awal Aplikasi
-    renderSafeLogo('loginLogoContainer', 'logo_kota_bekasi.png', 54, 62);
-    renderSafeLogo('headerLogoContainer', 'logo_kota_bekasi.png', 24, 28);
+    renderLogoSlot('loginLogoContainer', 54, 62);
+    renderLogoSlot('headerLogoContainer', 24, 28);
     setStatusBarTheme(false);
     updateAndroidClock();
     setInterval(updateAndroidClock, 30000);
