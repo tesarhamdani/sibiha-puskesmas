@@ -1,0 +1,96 @@
+/**
+ * Konfigurasi pusat SIBIHA:
+ * Isi appsScriptUrl dengan URL Web App (/exec) dari Google Apps Script Anda.
+ * Isi googleVisionApiKey dengan API Key Cloud Vision jika ingin memakai GGapi.
+ */
+window.SIBIHA_CONFIG = {
+  appsScriptUrl: localStorage.getItem('sibiha_sync_url') || 'https://script.google.com/macros/s/AKfycbygE2x4IGWkmpaN4UgMHYsriK4Gx1XyfoRh09dnZIY2KvPye-EEsfYfoHnTK9aR6Hft/exec',
+  googleVisionApiKey: localStorage.getItem('sibiha_gcv_key') || '8d52ff7f2779470dad1315a2cab4c7a00b449a2ea4454ec3be9eb13dc9be368c'
+};
+
+function getAppsScriptUrl() {
+  return (window.SIBIHA_CONFIG?.appsScriptUrl || localStorage.getItem('sibiha_sync_url') || '').trim();
+}
+
+/**
+ * Mengirim seluruh data (atau satu aksi) ke Google Apps Script secara otomatis.
+ */
+async function pushToAppsScript(action = 'saveAll', extraPayload = {}) {
+  const url = getAppsScriptUrl();
+  if (!url) return { ok: false, offlineOnly: true };
+
+  try {
+    await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action,
+        hbig: hbigList,
+        bayi: bayiList,
+        users: usersList,
+        updatedAt: new Date().toISOString(),
+        ...extraPayload
+      })
+    });
+    return { ok: true };
+  } catch (err) {
+    console.warn('Gagal kirim ke Apps Script:', err);
+    return { ok: false, error: err };
+  }
+}
+
+/**
+ * Menarik data terbaru dari Google Spreadsheet via Apps Script (doGet).
+ */
+async function pullFromAppsScript() {
+  const url = getAppsScriptUrl();
+  if (!url) return { ok: false, offlineOnly: true };
+
+  const sep = url.includes('?') ? '&' : '?';
+  const res = await fetch(`${url}${sep}action=syncAll&_t=${Date.now()}`, {
+    method: 'GET',
+    cache: 'no-store'
+  });
+
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+
+  const json = await res.json();
+  if (!json.ok) {
+    throw new Error(json.error || 'Respon Apps Script tidak valid');
+  }
+
+  if (Array.isArray(json.hbig) && json.hbig.length > 0) {
+    hbigList = json.hbig;
+  }
+  if (Array.isArray(json.bayi) && json.bayi.length > 0) {
+    bayiList = json.bayi;
+  }
+  if (Array.isArray(json.users) && json.users.length > 0) {
+    usersList = json.users;
+    persistUsers();
+  }
+  persistState();
+  return { ok: true, syncedAt: json.syncedAt };
+}
+
+/**
+ * Sinkronisasi dua arah: kirim data lokal terbaru lalu tarik data terbaru dari Spreadsheet.
+ */
+async function runFullSheetSync(silent = false) {
+  const url = getAppsScriptUrl();
+  if (!url) {
+    if (!silent) showToast('Mode lokal aktif. Atur URL Apps Script di ikon ⚙️ untuk sinkron Spreadsheet.', 'ℹ️');
+    return;
+  }
+
+  await pushToAppsScript('saveAll');
+  const pulled = await pullFromAppsScript();
+  refreshAllViews();
+  if (!silent) {
+    showToast('Tersinkron otomatis dengan Google Spreadsheet!', '☁️');
+  }
+  return pulled;
+}
