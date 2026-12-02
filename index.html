@@ -997,6 +997,23 @@
         .replace(/'/g, '&#39;');
     }
 
+    function normalizeNipValue(rawNip) {
+      return String(rawNip ?? '').trim();
+    }
+
+    function normalizeUserRecord(u) {
+      const uname = String(u?.username || '').trim().toLowerCase();
+      const isDemo = uname === 'marsel' || u?.isDemo === true;
+      return {
+        ...u,
+        username: uname,
+        fullName: String(u?.fullName || u?.username || 'Petugas SIBIHA').trim(),
+        nip: normalizeNipValue(u?.nip),
+        role: isDemo ? 'Akun Demo (Lihat Saja)' : (u?.role || 'Petugas Puskesmas'),
+        isDemo
+      };
+    }
+
     function createBekasiLogoMarkup(widthPx = 56, heightPx = 64, extraStyle = '') {
       return `<img src="${LOGO_BEKASI_PRIMARY_URL}" data-fallback-src="${LOGO_BEKASI_FALLBACK_URL}" onerror="if(!this.dataset.fb&&this.dataset.fallbackSrc){this.dataset.fb='1';this.src=this.dataset.fallbackSrc;}" alt="Logo Kota Bekasi" style="width:${widthPx}px;height:${heightPx}px;object-fit:contain;flex-shrink:0;${extraStyle}" />`;
     }
@@ -1045,16 +1062,10 @@
       }
     }
 
-    let usersList = loadJsonStorage('sibiha_users', INITIAL_USERS_DATA);
-    if (!usersList.some(u => String(u.username || '').toLowerCase() === 'marsel')) {
-      usersList.unshift(INITIAL_USERS_DATA[0]);
+    let usersList = loadJsonStorage('sibiha_users', INITIAL_USERS_DATA).map(normalizeUserRecord);
+    if (!usersList.some(u => u.username === 'marsel')) {
+      usersList.unshift(normalizeUserRecord(INITIAL_USERS_DATA[0]));
     }
-    usersList = usersList.map(u => {
-      if (String(u.username || '').toLowerCase() === 'marsel') {
-        return { ...u, nip: u.nip || '', role: 'Akun Demo (Lihat Saja)', isDemo: true };
-      }
-      return { ...u, nip: u.nip || '', isDemo: false };
-    });
 
     let hbigList = loadJsonStorage('sibiha_hbig', INITIAL_HBIG_DATA);
     let bayiList = loadJsonStorage('sibiha_bayi', INITIAL_BAYI_DATA);
@@ -1192,16 +1203,46 @@
           let updatedSomething = false;
 
           if (Array.isArray(data.users) && data.users.length > 0) {
-            usersList = data.users.map(u => {
-              if (String(u.username || '').toLowerCase() === 'marsel') {
-                return { ...u, nip: u.nip || '', role: 'Akun Demo (Lihat Saja)', isDemo: true };
+            const remoteNormalized = data.users.map(normalizeUserRecord);
+            const localNonDemoByUname = new Map(
+              usersList
+                .filter(u => !u.isDemo && u.username)
+                .map(u => [u.username, u])
+            );
+
+            const mergedUsers = remoteNormalized.map(ru => {
+              const localMatch = localNonDemoByUname.get(ru.username);
+              if (localMatch) {
+                return {
+                  ...ru,
+                  fullName: localMatch.fullName || ru.fullName,
+                  nip: localMatch.nip || ru.nip,
+                  password: localMatch.password || ru.password
+                };
               }
-              return { ...u, nip: u.nip || '', isDemo: false };
+              return ru;
             });
-            if (!usersList.some(u => String(u.username || '').toLowerCase() === 'marsel')) {
-              usersList.unshift(INITIAL_USERS_DATA[0]);
+
+            localNonDemoByUname.forEach((localUser, uname) => {
+              if (!mergedUsers.some(mu => mu.username === uname)) {
+                mergedUsers.push(localUser);
+              }
+            });
+
+            if (!mergedUsers.some(u => u.username === 'marsel')) {
+              mergedUsers.unshift(normalizeUserRecord(INITIAL_USERS_DATA[0]));
             }
+
+            usersList = mergedUsers;
             persistUsers();
+
+            if (currentUser) {
+              const refreshedCurrent = usersList.find(u => u.username === currentUser.username);
+              if (refreshedCurrent) {
+                currentUser = { ...refreshedCurrent };
+                syncActiveUserHeaderAndProfile();
+              }
+            }
             updatedSomething = true;
           }
           if (Array.isArray(data.hbig) && data.hbig.length > 0) {
@@ -1343,7 +1384,7 @@
       e.preventDefault();
       try {
         const fullName = (document.getElementById('regFullName')?.value || '').trim();
-        const nip = (document.getElementById('regNip')?.value || '').trim();
+        const nip = normalizeNipValue(document.getElementById('regNip')?.value || '');
         const username = (document.getElementById('regUsername')?.value || '').trim().replace(/\s+/g, '').toLowerCase();
         const password = document.getElementById('regPassword')?.value || '';
 
@@ -1364,7 +1405,7 @@
           return;
         }
 
-        const newUser = {
+        const newUser = normalizeUserRecord({
           id: `USR-${Math.floor(1000 + Math.random() * 9000)}`,
           username,
           password,
@@ -1372,7 +1413,7 @@
           nip,
           role: 'Petugas Puskesmas',
           isDemo: false
-        };
+        });
         usersList.push(newUser);
         persistUsers();
         pushToGoogleSheets(false);
@@ -1380,9 +1421,10 @@
         document.getElementById('registerFormBox').reset();
         toggleAuthMode('login');
         document.getElementById('loginUsername').value = username;
+        document.getElementById('loginPassword').value = password;
         document.getElementById('loginPassword').focus();
 
-        showToast(`Akun @${username} berhasil dibuat (akses penuh)!`, '✓');
+        showToast(`Akun @${username} berhasil dibuat (NIP: ${nip || '-'}). Silakan masuk!`, '✓');
       } catch (_err) {
         showToast('Terjadi kesalahan saat mendaftarkan akun.', '⚠️');
       }
@@ -1398,27 +1440,13 @@
       return `(Bd ${firstWord})`;
     }
 
-    function handleLogin(e) {
-      e.preventDefault();
-      const uname = document.getElementById('loginUsername').value.trim().toLowerCase();
-      const pass = document.getElementById('loginPassword').value;
-      const found = usersList.find(u => u.username.toLowerCase() === uname);
-      if (!found || (found.password && found.password !== pass)) {
-        showToast('Username atau kata sandi tidak sesuai!', '⚠️');
-        return;
-      }
-      const isDemo = uname === 'marsel' || found.isDemo === true;
-      currentUser = {
-        ...found,
-        nip: found.nip || '',
-        isDemo,
-        role: isDemo ? 'Akun Demo (Lihat Saja)' : (found.role || 'Petugas Puskesmas')
-      };
-
+    function syncActiveUserHeaderAndProfile() {
+      if (!currentUser) return;
       const greetLabel = formatGreetingLabel(currentUser);
       document.getElementById('headerUserName').textContent = 'Puskesmas Kaliabang Tengah';
       document.getElementById('profileFullName').textContent = currentUser.fullName;
-      const nipSuffix = currentUser.nip ? ` • NIP ${currentUser.nip}` : '';
+      const nipVal = normalizeNipValue(currentUser.nip);
+      const nipSuffix = nipVal ? ` • NIP ${nipVal}` : '';
       document.getElementById('profileUsernameRole').textContent = `@${currentUser.username} • ${currentUser.role}${nipSuffix}`;
       document.getElementById('profileInitials').textContent = currentUser.fullName.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
 
@@ -1426,6 +1454,28 @@
       document.getElementById('welcomeGreetingText').textContent = `Selamat datang, ${greetLabel}`;
       document.getElementById('welcomeUsernameBadge').textContent = `@${currentUser.username}`;
       greetBanner.classList.remove('hidden');
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const uname = document.getElementById('loginUsername').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPassword').value;
+
+      const latestStoredUsers = loadJsonStorage('sibiha_users', usersList).map(normalizeUserRecord);
+      if (latestStoredUsers.length > 0) {
+        usersList = latestStoredUsers;
+      }
+
+      const found = usersList.find(u => String(u.username || '').toLowerCase() === uname);
+      if (!found || (found.password && found.password !== pass)) {
+        showToast('Username atau kata sandi tidak sesuai!', '⚠️');
+        return;
+      }
+
+      const normalizedFound = normalizeUserRecord(found);
+      currentUser = { ...normalizedFound };
+
+      syncActiveUserHeaderAndProfile();
 
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
@@ -1434,12 +1484,14 @@
 
       refreshAllViews();
       switchTab('dashboard');
-      showToast(
-        isDemo ? `Masuk sebagai Akun Demo (${greetLabel}) — Mode Lihat Saja.` : `Selamat datang, ${greetLabel}!`,
-        isDemo ? '👁️' : '👋'
-      );
 
-      pullFromGoogleSheets(false);
+      const greetLabel = formatGreetingLabel(currentUser);
+      showToast(
+        currentUser.isDemo
+          ? `Masuk sebagai Akun Demo (${greetLabel}) — Mode Lihat Saja.`
+          : `Selamat datang, ${greetLabel}${currentUser.nip ? ` (NIP: ${currentUser.nip})` : ''}!`,
+        currentUser.isDemo ? '👁️' : '👋'
+      );
     }
 
     function handleLogout() {
@@ -2184,6 +2236,24 @@
     // =========================================================================
     // SURAT KEDINASAN A4/F4 — KOP, TABEL & TANDA TANGAN OTOMATIS AKUN & TANGGAL
     // =========================================================================
+    function getActiveSignerInfo() {
+      let active = currentUser ? normalizeUserRecord(currentUser) : null;
+      if (active && active.username) {
+        const storedUsers = loadJsonStorage('sibiha_users', usersList).map(normalizeUserRecord);
+        const matched = storedUsers.find(u => u.username === active.username) || usersList.find(u => u.username === active.username);
+        if (matched) {
+          active = {
+            ...active,
+            fullName: matched.fullName || active.fullName,
+            nip: normalizeNipValue(matched.nip) || normalizeNipValue(active.nip)
+          };
+        }
+      }
+      const namaAkun = (active && active.fullName) ? active.fullName : 'Petugas SIBIHA';
+      const nipAkun = normalizeNipValue(active && active.nip) || '-';
+      return { namaAkun, nipAkun };
+    }
+
     function buildKopPuskesmasHtml() {
       return `
         <div class="rekap-kop">
@@ -2222,10 +2292,7 @@
       `).join('');
 
       const tanggalOtomatis = getFormattedTodayIndonesian();
-      const namaAkun = (currentUser && currentUser.fullName) ? currentUser.fullName : 'Petugas SIBIHA';
-      const nipAkun = (currentUser && currentUser.nip && String(currentUser.nip).trim())
-        ? String(currentUser.nip).trim()
-        : '-';
+      const { namaAkun, nipAkun } = getActiveSignerInfo();
 
       return `
         <div class="rekap-doc">
